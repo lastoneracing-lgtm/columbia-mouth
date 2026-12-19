@@ -5,7 +5,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 
 | Stage | What | Status |
 |---|---|---|
-| 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **In progress** |
+| 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **Done 2026-12-19** (live, real NOAA data) |
 | 1 | Tides & flow: add Cape Disappointment/Hammond water levels, USGS 14246900 flow, Bonneville outflow; daily history archive (also keeps the schedule alive) | Next |
 | 2 | Wind live + forecast: CO-OPS Astoria & Cape Disappointment, ODOT Megler Bridge, KAST, NWS gridded forecast (needs Synoptic token from Chris) | |
 | 3 | Bar & swell: NWS PZZ210 per-ebb bar forecast, CDIP 46243, NDBC 46029, Coast Guard restrictions | |
@@ -16,7 +16,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 8 | Combine & design: overlays, go/where/when view, look and feel | |
 
 ## Open to-dos
-- [ ] Chris: enable GitHub Pages (Settings → Pages → Source: GitHub Actions). See CHRIS_GUIDE.
+- [x] Chris: enable GitHub Pages (Settings → Pages → Source: GitHub Actions). See CHRIS_GUIDE.
 - [ ] Chris: allow `api.tidesandcurrents.noaa.gov` in Claude settings so Claude can test live
       and capture real fixtures.
 - [ ] Replace synthetic CO-OPS fixtures with real captured responses.

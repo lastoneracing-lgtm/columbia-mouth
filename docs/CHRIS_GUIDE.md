@@ -25,7 +25,7 @@ Same **Actions** tab. Green check = good, red X = failed. You'll also get a GitH
 a run fails. Forward it to Claude or paste it in.
 
 ## One-time setup steps
-- [ ] **Turn on GitHub Pages:** repo → **Settings** → **Pages** (left menu) → under
+- [x] **Turn on GitHub Pages:** repo → **Settings** → **Pages** (left menu) → under
       *Build and deployment*, set **Source** to **GitHub Actions**. Nothing else to change.
 - [ ] **Let Claude reach NOAA for testing:** on claude.ai in a web browser →
       **Settings → Capabilities** → add `api.tidesandcurrents.noaa.gov` to allowed domains.
