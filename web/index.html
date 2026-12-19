@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Fit the phone screen; no pinch-zoom surprises when tapping buttons -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Columbia Mouth</title>
+  <!-- Lets Android install this page to the home screen like an app -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1620">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Columbia Mouth</h1>
+    <!-- Two views: #conditions (default) and #status. The links just change the
+         URL hash; app.js shows/hides the matching <main> section. -->
+    <nav>
+      <a href="#conditions" id="nav-conditions">Conditions</a>
+      <a href="#status" id="nav-status">Status <span id="status-dot" class="dot"></span></a>
+    </nav>
+  </header>
+
+  <!-- Conditions view: one card per data source, filled in by app.js -->
+  <main id="view-conditions">
+    <section class="card" id="card-tides">
+      <h2>Tide · Astoria</h2>
+      <div class="card-body">Loading…</div>
+    </section>
+  </main>
+
+  <!-- Status view: one row per data source from data/status.json -->
+  <main id="view-status" hidden>
+    <section class="card">
+      <h2>Data sources</h2>
+      <div id="status-list">Loading…</div>
+      <p class="muted small" id="status-generated"></p>
+      <p class="muted small">If anything isn't green, screenshot this page and send it to Claude.</p>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    <span id="last-refresh"></span> · Not for navigation. Check NOAA &amp; Coast Guard before crossing the bar.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

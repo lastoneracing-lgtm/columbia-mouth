@@ -1,0 +1,60 @@
+/* Dark, high-contrast theme: readable in sun on a boat, easy on night vision. */
+:root {
+  --bg: #0b1620;        /* page background, deep navy */
+  --card: #13222f;      /* card background, slightly lighter */
+  --text: #e8f0f5;      /* main text */
+  --muted: #8aa1b1;     /* secondary text */
+  --accent: #4fc3f7;    /* observed water / highlights */
+  --pred: #8aa1b1;      /* predicted tide line */
+  --ok: #4caf50; --warning: #ffca28; --stale: #ff9800; --error: #f44336;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, Roboto, sans-serif;
+  /* keep content clear of the phone's notch/rounded corners */
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+}
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+h1 { font-size: 1.2rem; margin: 0; }
+nav a { color: var(--muted); text-decoration: none; margin-left: 14px; font-size: 0.95rem; }
+nav a.active { color: var(--text); font-weight: 600; }
+
+.card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.card h2 { margin: 0 0 8px; font-size: 0.95rem; color: var(--muted); font-weight: 600;
+           text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Big current-level number */
+.big { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
+.big .unit { font-size: 1.1rem; color: var(--muted); font-weight: 500; }
+.trend { font-size: 1.1rem; margin-left: 8px; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
+.kv { font-size: 0.95rem; }
+.kv b { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+
+/* Upcoming tides table */
+table.events { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.95rem; }
+table.events td { padding: 4px 0; border-top: 1px solid #1f3343; }
+table.events td.r { text-align: right; }
+
+/* Tide chart */
+svg.chart { width: 100%; height: auto; margin-top: 10px; display: block; }
+
+/* Status dots */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.warning { background: var(--warning); }
+.dot.stale { background: var(--stale); } .dot.error { background: var(--error); }
+
+.status-row { padding: 8px 0; border-top: 1px solid #1f3343; }
+.status-row:first-child { border-top: none; }
+.status-row .msg { color: var(--muted); font-size: 0.85rem; margin-top: 2px; word-break: break-word; }
+
+/* Banner shown on a card when its data is stale or errored */
+.banner { border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 0.85rem; color: #111; }
+.banner.warning { background: var(--warning); } .banner.stale { background: var(--stale); }
+.banner.error { background: var(--error); color: #fff; }
+
+.muted { color: var(--muted); } .small { font-size: 0.8rem; }
+footer { padding: 8px 0 24px; text-align: center; }

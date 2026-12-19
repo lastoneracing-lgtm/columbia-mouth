@@ -1,0 +1,72 @@
+"""The single place where the pipeline talks to the internet.
+
+Every source calls get_json() instead of using requests directly. That gives
+us, in one spot:
+  * consistent timeouts, retries and User-Agent for every source
+  * "offline mode": tests and local previews read saved sample files from
+    tests/fixtures/ instead of hitting the network, through the exact same code
+    path the live run uses
+"""
+
+import json      # parse JSON text into Python dicts/lists
+import os        # read the offline-mode environment variable
+import time      # sleep between retries
+
+import requests  # the standard Python library for making web requests
+
+from pipeline import config
+
+
+class FetchError(Exception):
+    """Raised when a source can't get usable data. run.py catches it, marks that
+    one source as failed, and keeps going with the others."""
+
+
+# Offline mode is switched on by run.py --offline or by tests, through an
+# environment variable so every module sees the same setting without having
+# to pass a flag through every function call.
+OFFLINE_ENV_VAR = "COLUMBIA_MOUTH_OFFLINE"
+
+
+def is_offline() -> bool:
+    """True when we should read fixtures instead of the internet."""
+    return os.environ.get(OFFLINE_ENV_VAR) == "1"
+
+
+def get_json(url: str, params: dict | None = None, *, fixture: str) -> dict:
+    """Fetch a URL and return its JSON body as a Python dict.
+
+    url:     the endpoint to call
+    params:  query-string parameters (requests builds the ?a=1&b=2 part for us)
+    fixture: file name in tests/fixtures/ to use instead when offline. Required,
+             so every request a source makes has a saved sample to test against.
+    """
+    if is_offline():
+        # Offline: read the saved sample and return it exactly as if it had
+        # come from the network. A missing fixture is a test-setup bug, so
+        # fail loudly with a clear message.
+        path = config.FIXTURES_DIR / fixture
+        if not path.exists():
+            raise FetchError(f"offline mode: fixture not found: {path}")
+        return json.loads(path.read_text())
+
+    wait = config.HTTP_RETRY_WAIT_SECONDS          # first pause length; doubles each retry
+    last_error: Exception | None = None             # remember why the last attempt failed
+    for attempt in range(1, config.HTTP_RETRIES + 1):
+        try:
+            response = requests.get(
+                url,
+                params=params,
+                headers={"User-Agent": config.USER_AGENT},
+                timeout=config.HTTP_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()   # turn 4xx/5xx HTTP codes into an exception
+            return response.json()        # parse the body; raises ValueError if it isn't JSON
+        except (requests.RequestException, ValueError) as exc:
+            last_error = exc                         # keep it for the final error message
+            if attempt < config.HTTP_RETRIES:        # don't sleep after the final attempt
+                time.sleep(wait)
+                wait *= 2                            # back off: 5s, 10s, ...
+    # All attempts failed. Report the URL and the underlying reason, so the
+    # status page message is actually useful for diagnosing the problem.
+    raise FetchError(f"request failed after {config.HTTP_RETRIES} attempts: {url} ({last_error})")

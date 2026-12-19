@@ -1,0 +1,94 @@
+# Architecture
+
+## The big picture
+
+```
+ NOAA / USGS / NWS / state agencies          (upstream sources, all free)
+                 │
+                 ▼
+ ┌──────────────────────────────────────┐
+ │ GitHub Actions, every ~15 minutes     │   .github/workflows/update.yml
+ │                                       │
+ │  1. run tests (stop if any fail)      │   tests/
+ │  2. python -m pipeline.run            │   pipeline/
+ │       for each source module:         │   pipeline/sources/*.py
+ │         fetch → parse → validate      │
+ │         write web/data/<id>.json      │
+ │       write web/data/status.json      │
+ │  3. publish web/ to GitHub Pages      │
+ └──────────────────────────────────────┘
+                 │
+                 ▼
+ https://lastoneracing-lgtm.github.io/columbia-mouth/
+ Phone opens the page (installed to home screen) and reads
+ the small JSON files. The phone never talks to NOAA directly.
+```
+
+Why this shape:
+- **The phone stays simple.** Heavy work (big model files later in Stage 4) runs
+  on GitHub's free computers, not the phone.
+- **Free and nothing to maintain.** There are no servers to keep running. Public
+  repositories get GitHub Actions and Pages for free.
+- **Failures stay contained.** Each source is its own module with its own
+  output file and its own status line.
+
+## Pipeline (`pipeline/`)
+
+| File | Job |
+|---|---|
+| `pipeline/config.py` | Site URL, output folder, shared settings |
+| `pipeline/core/http.py` | `get_json()`: one place for timeouts, retries, user-agent, and **offline mode** (reads `tests/fixtures/` instead of the internet) |
+| `pipeline/core/envelope.py` | The standard wrapper every output file uses (see below) |
+| `pipeline/core/previous.py` | Downloads the currently published copy of a file from the live site, so a failed run can fall back to the last good data |
+| `pipeline/sources/__init__.py` | `SOURCES`: the list of active source modules. Adding a source means writing a module and adding it here |
+| `pipeline/sources/<name>.py` | One upstream source. Must define `SOURCE_ID`, `NAME`, `SCHEMA_VERSION`, `MAX_AGE_MINUTES`, and `build(now) -> (data, warning)`. Raise `FetchError` (or any exception) for unusable data; return a non-empty `warning` string for "published but suspicious". Keep `fetch()` (network) separate from `parse()` (pure) so tests can feed `parse()` saved samples |
+| `pipeline/run.py` | Runs every source and isolates failures. Writes each output file plus `status.json` |
+
+### The standard envelope (every `web/data/<source_id>.json`)
+```json
+{
+  "source_id": "tides_astoria",
+  "name": "Tides – Astoria (Tongue Point)",
+  "schema_version": 1,
+  "status": "ok",          // ok | warning | stale | error
+  "message": "",           // human-readable explanation when not ok
+  "generated_at": "2026-12-19T23:30:00Z",   // when this data was produced
+  "data": { ... }          // source-specific shape, documented in SOURCES.md
+}
+```
+Status meanings:
+- **ok**: fresh data, passed validation.
+- **warning**: fresh data, but something looks off (e.g. NOAA's newest reading is old).
+- **stale**: this run failed, so we republished the last good data. The `message` says why.
+- **error**: this run failed and there was no earlier data to fall back on.
+
+All times in data files are **UTC ISO-8601 with a `Z`**. The web app converts to
+Pacific time for display. This avoids daylight-saving bugs in the pipeline.
+
+### `web/data/status.json`
+One line per source: status, message, `last_success`, `last_attempt`. The
+pipeline reads the previously published `status.json` to carry `last_success`
+forward, because each GitHub Actions run starts with a blank slate.
+
+## Web app (`web/`)
+Plain HTML/CSS/JavaScript with no build step.
+- `index.html`: page skeleton, with two views: Conditions (default) and Status (`#status`).
+- `app.js`: loads the JSON files, renders cards, refreshes every 5 minutes and
+  whenever the app comes back to the foreground.
+- `style.css`: dark, high-contrast styling, readable in sun on a boat.
+- `manifest.webmanifest` + `icons/`: lets Android "install" it to the home screen.
+- `sw.js`: service worker. Network-first for everything; the cache is only an
+  offline fallback, so you never get stuck on an old version.
+
+Each data card in `app.js` is its own render function reading one source file.
+Combined/overlay views (Stage 8) will read multiple files, but sources stay separate.
+
+## Known limitations
+- GitHub's scheduled jobs can run a few minutes late, and sometimes skip at busy times.
+  Fine for tides and forecasts. If live wind needs tighter timing later, we can
+  move just that piece elsewhere.
+- GitHub **disables scheduled jobs after 60 days with no commits** in a public
+  repo. The plan (Stage 1) is a daily commit of archived history, which also
+  keeps the schedule alive. Until then, any code commit resets the clock.
+- Claude's own workspace can't reach most data sites unless Chris allows those
+  domains in Claude settings. Live fetching happens on GitHub, which is unrestricted.
