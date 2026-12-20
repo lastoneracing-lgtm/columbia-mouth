@@ -59,6 +59,25 @@ def main() -> int:
         per = s.get("PERIOD_OF_RECORD", {})
         print(f"  {s.get('STID'):<10} {s.get('NAME','')[:40]:<40} status={s.get('STATUS')} "
               f"last={per.get('end')} net={s.get('MNET_ID')}")
+    # Details for the shortlisted stations: network name, sensor height, report spacing.
+    shortlist = "82SW1,3CLO3,ODT76,ASTO3,KAST"
+    nets = {str(n.get("ID")): f"{n.get('SHORTNAME')} – {n.get('LONGNAME')}"
+            for n in (call("networks").get("MNET") or [])}
+    meta = call("stations/metadata", stid=shortlist, sensorvars=1, complete=1)
+    print("\nShortlist details:")
+    for s in meta.get("STATION") or []:
+        print(f"  {s.get('STID')}: {s.get('NAME')} | network: {nets.get(str(s.get('MNET_ID')), s.get('MNET_ID'))}")
+        for name, sensors in (s.get("SENSOR_VARIABLES") or {}).items():
+            if name.startswith("wind"):
+                for key, info in sensors.items():
+                    print(f"      {key}: height={info.get('position')} period={info.get('PERIOD_OF_RECORD')}")
+    ts = call("stations/timeseries", stid=shortlist, recent=360,      # last 6 hours
+              vars="wind_speed,wind_gust,wind_direction", units="english,speed|kts", obtimezone="utc")
+    print("\nResponse:", ts.get("SUMMARY", {}).get("RESPONSE_MESSAGE"))
+    for s in ts.get("STATION") or []:
+        times = (s.get("OBSERVATIONS") or {}).get("date_time", [])
+        spd = (s.get("OBSERVATIONS") or {}).get("wind_speed_set_1", [])
+        print(f"  {s.get('STID')}: {len(times)} obs in 6 h; last 4 times {times[-4:]}; speeds {spd[-4:]}")
     return 0
 
 
