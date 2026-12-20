@@ -63,5 +63,10 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **Forecast-vs-measured shown live in the app.** Measuring the bias properly (by hour, wind
   direction, tide stage) waits for archive history and Chris's field log (Stage 7).
 - **Fixtures trimmed** to the wind fields to keep the repo small (still real data).
-- **Archive limitation noted:** daily snapshots save one forecast issue per day. If bias analysis
-  needs several lead times, archive forecasts more often (e.g. every 6 h).
+- **Archive limitation noted:** daily snapshots save one forecast issue per day. Fixed the same
+  day (next entry).
+
+## 2026-12-19: 6-hourly forecast archive
+- Forecast sources set `ARCHIVE_INTRADAY = True` and are saved every 6 h (`<id>_HHMMZ.json.gz`),
+  so accuracy can be checked by lead time (6 h ahead vs 24 h ahead). Observations stay daily
+  (each snapshot covers ≥24 h). Cost: a few KB per snapshot and 3 extra bot commits a day.

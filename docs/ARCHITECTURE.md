@@ -85,9 +85,13 @@ Plain HTML/CSS/JavaScript with no build step.
 Each data card in `app.js` is its own render function reading one source file.
 Combined/overlay views (Stage 8) will read multiple files, but sources stay separate.
 
-## Daily archive (`archive/`)
-Once a day (13:17 UTC run) the workflow runs `pipeline.archive` and commits the
-snapshot. Each snapshot covers ≥24 h of readings, so the archive is a continuous
+## Archive (`archive/`)
+Once a day (13:17 UTC run) the workflow runs `pipeline.archive` and commits a full
+snapshot. At 01:17, 07:17 and 19:17 UTC it also runs `pipeline.archive --forecasts`,
+which saves only sources with `ARCHIVE_INTRADAY = True` (forecasts) as
+`<id>_HHMMZ.json.gz`. Together that's one forecast issue every 6 h, so we can compare
+forecasts made at different lead times with what was measured. When adding a new
+forecast source (bar forecast, SSCOFS currents...), set `ARCHIVE_INTRADAY = True`. Each snapshot covers ≥24 h of readings, so the archive is a continuous
 record. The daily commit also keeps GitHub from disabling the schedule. Because a
 bot commits to `main` daily, **always `git pull --rebase` before pushing.**
 

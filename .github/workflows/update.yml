@@ -9,6 +9,7 @@ on:
   schedule:
     - cron: "*/15 * * * *"     # every 15 min (UTC). GitHub may start runs a few minutes late.
     - cron: "17 13 * * *"      # daily archive run: 13:17 UTC = 5:17 AM Pacific (standard time)
+    - cron: "17 1,7,19 * * *"  # forecast-only archive runs, so forecasts are saved every 6 h
   push:
     branches: [main]           # publish code changes immediately
   workflow_dispatch:           # adds the manual "Run workflow" button
@@ -59,16 +60,21 @@ jobs:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}   # required by wind_live; GitHub masks it in logs
         run: python -m pipeline.run
 
-      # Daily only: save today's data into archive/ and commit it. The commit
-      # also stops GitHub from disabling this schedule (60-day inactivity rule).
-      - name: Daily archive commit
-        if: github.event.schedule == '17 13 * * *' || inputs.archive
+      # Daily (13:17 UTC): save all data into archive/ and commit it.
+      # Every 6 h (01:17, 07:17, 19:17 UTC): save just the forecasts, time-stamped.
+      # The commits also stop GitHub from disabling this schedule (60-day inactivity rule).
+      - name: Archive commit
+        if: github.event.schedule == '17 13 * * *' || github.event.schedule == '17 1,7,19 * * *' || inputs.archive
         run: |
-          python -m pipeline.archive
+          if [ "${{ github.event.schedule }}" = "17 1,7,19 * * *" ]; then
+            python -m pipeline.archive --forecasts    # 6-hourly: forecast sources only
+          else
+            python -m pipeline.archive                # daily: everything
+          fi
           git config user.name "columbia-mouth bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add archive/
-          git commit -m "Daily data archive $(date -u +%Y-%m-%d)" || echo "nothing to commit"
+          git commit -m "Data archive $(date -u +%Y-%m-%d\ %H:%MZ)" || echo "nothing to commit"
           git pull --rebase --autostash origin main   # in case code was pushed meanwhile
           git push
 

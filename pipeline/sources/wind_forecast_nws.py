@@ -21,6 +21,7 @@ SOURCE_ID = "wind_forecast_nws"
 NAME = "Wind forecast – NWS"
 SCHEMA_VERSION = 1
 MAX_AGE_MINUTES = 12 * 60     # NWS updates the grid several times a day; >12 h old is suspicious
+ARCHIVE_INTRADAY = True       # also archive every 6 h (see pipeline/archive.py), for forecast-accuracy checks
 
 # Grid cells were looked up once with https://api.weather.gov/points/<lat>,<lon> on
 # 2026-12-19 (office PQR = NWS Portland). If NWS ever re-grids and these return 404,
