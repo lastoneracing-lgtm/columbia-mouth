@@ -65,3 +65,16 @@ def test_envelope_rejects_bad_status():
     with pytest.raises(ValueError):
         make_envelope(source_id="x", name="x", schema_version=1, status="OK",
                       message="", generated_at="", data=None)
+
+
+def test_secrets_are_redacted_from_public_messages(out_dir, fixture_now, monkeypatch):
+    # A failing request's error text can contain the full URL with ?token=... ;
+    # status.json is public, so the token must never appear there.
+    monkeypatch.setenv("SYNOPTIC_TOKEN", "supersecret12345")
+    def leaky_build(now):
+        raise RuntimeError("401 for url: https://api.synopticdata.com/v2/x?stid=A&token=supersecret12345&vars=w")
+    monkeypatch.setattr(run, "fetch_previous", lambda name: None)
+    line = run.run_source(fake_source(leaky_build), fixture_now, {})
+    assert "supersecret12345" not in line["message"]
+    assert "token=REDACTED" in line["message"]
+    assert "supersecret12345" not in (out_dir / "fake.json").read_text()

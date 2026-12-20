@@ -9,7 +9,8 @@ us, in one spot:
 """
 
 import json      # parse JSON text into Python dicts/lists
-import os        # read the offline-mode environment variable
+import os        # read the offline-mode environment variable and secrets for redaction
+import re        # pattern matching used by redact()
 import time      # sleep between retries
 
 import requests  # the standard Python library for making web requests
@@ -79,4 +80,21 @@ def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
                 wait *= 2                            # back off: 5s, 10s, ...
     # All attempts failed. Report the URL and the underlying reason, so the
     # status page message is actually useful for diagnosing the problem.
-    raise FetchError(f"request failed after {config.HTTP_RETRIES} attempts: {url} ({last_error})")
+    # redact() strips secrets: requests' error text often includes the full URL
+    # with ?token=..., and this message ends up on the PUBLIC status page.
+    raise FetchError(redact(f"request failed after {config.HTTP_RETRIES} attempts: {url} ({last_error})"))
+
+
+# Query-string keys whose values must never appear in messages or logs.
+_SECRET_PARAM = re.compile(r"(?i)\b(token|api_key|apikey|key)=([^&\s)'\"]+)")
+
+
+def redact(text: str) -> str:
+    """Replace secret query values with REDACTED, e.g. '...?token=abc123' → '...?token=REDACTED'.
+    Also replaces any secret values set in environment variables, in case they appear elsewhere."""
+    text = _SECRET_PARAM.sub(r"\1=REDACTED", text)
+    for env_name in ("SYNOPTIC_TOKEN", "USGS_API_KEY"):
+        secret = os.environ.get(env_name)
+        if secret and len(secret) >= 8:              # don't "redact" empty/trivial strings
+            text = text.replace(secret, "REDACTED")
+    return text

@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 from pipeline import config
 from pipeline.core.envelope import make_envelope, utc_iso, write_json
-from pipeline.core.http import OFFLINE_ENV_VAR
+from pipeline.core.http import OFFLINE_ENV_VAR, redact
 from pipeline.core.previous import fetch_previous
 from pipeline.sources import SOURCES
 
@@ -44,7 +44,8 @@ def run_source(module, now: datetime, previous_status: dict) -> dict:
                 "message": warning, "last_attempt": now_iso, "last_success": now_iso}
 
     except Exception as exc:  # deliberately broad: any bug in one source must stay contained
-        message = f"{type(exc).__name__}: {exc}"
+        # redact(): never let a token/key reach status.json, which is public
+        message = redact(f"{type(exc).__name__}: {exc}")
         print(f"[FAIL] {module.SOURCE_ID} {message}")
         traceback.print_exc()                                # full detail in the Actions log
 
