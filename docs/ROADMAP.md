@@ -24,3 +24,11 @@ Approach: get each feature working **independently and robustly**, then combine 
 - [ ] Optional, Chris: free USGS API key → GitHub secret `USGS_API_KEY` (only if USGS rate-limits us).
 - [x] `api.weather.gov` allowed (2026-12-19).
 - [ ] Workflow uses actions on Node 20 (deprecation warning only). Bump versions when convenient.
+
+## Stage 8 visual ideas (Chris, 2026-12-19: "contour map is exactly what I was envisioning; make it fancier later")
+- Smooth interpolated color field (or render the model's native ~94 m triangles) instead of 300 m squares.
+- Animated flow-particle streaks (windy.com / "earth" style) showing where water moves and where it's slack.
+- Real basemap (vector map or satellite) with crisp shoreline, jetties, channel markers, labels, pinch-zoom, GPS dot.
+  Likely a map library (e.g. MapLibre) + free tiles; keep the current zero-dependency canvas as automatic fallback.
+- Smooth contour line for the reversal (marching squares) plus optional 1/2/3 kt speed contours.
+- Retina-sharp rendering, smooth slider scrubbing. Iterate via screenshots with Chris before changing his app.
