@@ -4,7 +4,7 @@ Used when Claude's workspace can't reach an API directly but GitHub can.
 Run via Actions tab → "Probe Synoptic stations" (with dump enabled), then copy
 the JSON between the markers into tests/fixtures/<name>.json.
 
-Usage: python tools/dump_fixture.py wind_live
+Usage: python -m tools.dump_fixture wind_live   (run from the repo root)
 Secrets are redacted from the output.
 """
 

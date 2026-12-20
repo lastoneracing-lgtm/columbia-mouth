@@ -25,4 +25,4 @@ jobs:
       - name: Dump raw wind response (for test fixtures)
         env:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
-        run: python tools/dump_fixture.py wind_live
+        run: python -m tools.dump_fixture wind_live   # -m so the pipeline package is importable
