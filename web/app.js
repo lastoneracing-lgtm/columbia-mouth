@@ -510,6 +510,166 @@ function currentsTap(ev, canvas) {
 }
 window.addEventListener("resize", () => { if (CUR) drawCurrents(); });
 
+// ---------- Depth map (static depth/depth.png + live tides) --------------------
+// depth.png is a 50 m grid of depth below MLLW built once from NOAA BlueTopo by
+// tools/build_depth_grid.py (see web/depth/depth.json for how it's packed).
+// Actual depth at a time = charted depth + tide height (above MLLW) at that time.
+// Tide height comes from the two live gauges (Cape Disappointment, Astoria):
+// observed up to now, then predicted + the current "vs table" offset. Blended
+// across the river by longitude.
+
+const FT_PER_M = 3.28084;
+let DEPTH = null;          // decoded grid + UI state
+
+async function loadDepthGrid() {
+  if (DEPTH && DEPTH.grid) return DEPTH;                       // decode once per page load
+  const meta = await loadJson("../depth/depth");               // loadJson prefixes data/, so step up
+  if (!meta) return null;
+  const img = new Image();
+  img.src = `depth/depth.png?v=${encodeURIComponent(meta.built)}`;   // cache-bust when rebuilt
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = meta.grid.nx; c.height = meta.grid.ny;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const px = ctx.getImageData(0, 0, c.width, c.height).data;
+  const n = c.width * c.height;
+  const depthFt = new Float32Array(n);                         // NaN = land / no data
+  for (let i = 0; i < n; i++) {
+    depthFt[i] = px[i * 4 + 3] === 0 ? NaN : ((px[i * 4] * 256 + px[i * 4 + 1]) / 100 - 20) * FT_PER_M;
+  }
+  DEPTH = { meta, grid: meta.grid, depthFt, frame: null };
+  return DEPTH;
+}
+
+/* Tide height (ft above MLLW) at time ms for one live-gauge station's data. */
+function tideAt(st, ms) {
+  if (!st || !st.data) return null;
+  const d = st.data;
+  const lastObs = d.observed.length ? new Date(d.observed[d.observed.length - 1].t).getTime() : -Infinity;
+  const interp = (arr, key) => {                              // linear interpolation in a [{t,v}] series
+    for (let i = 1; i < arr.length; i++) {
+      const t0 = new Date(arr[i - 1].t).getTime(), t1 = new Date(arr[i].t).getTime();
+      if (ms >= t0 && ms <= t1) return arr[i - 1][key] + (arr[i][key] - arr[i - 1][key]) * (ms - t0) / (t1 - t0 || 1);
+    }
+    return null;
+  };
+  if (ms <= lastObs) { const o = interp(d.observed, "v"); if (o != null) return o; }
+  const p = interp(d.predicted, "v");
+  return p == null ? null : p + (d.latest.residual ?? 0);   // forecast = tide table + today's offset
+}
+
+function renderDepth(cape, astoria) {
+  const body = document.querySelector("#card-depth .card-body");
+  loadDepthGrid().then(G => {
+    if (!G) { body.innerHTML = `<div class="banner error">Unavailable: depth grid missing</div>`; return; }
+    G.cape = cape; G.astoria = astoria;
+    // Hourly frames from 6 h ago to 36 h ahead (tide data covers this range).
+    const hourNow = Math.floor(Date.now() / 3600e3) * 3600e3;
+    G.times = []; for (let h = -6; h <= 36; h++) G.times.push(hourNow + h * 3600e3);
+    G.nowIdx = 6;
+    if (G.frame == null || G.frame >= G.times.length) G.frame = G.nowIdx;
+    let draft = 3;
+    try { draft = Number(localStorage.getItem("cm_draft_ft")) || 3; } catch (e) { /* storage blocked: use default */ }
+    G.draft = draft;
+    body.innerHTML = `
+      <canvas class="curmap" id="depthmap"></canvas>
+      <div class="curtime" id="depthtime"></div>
+      <div class="curctl">
+        <button id="depthnow">Now</button>
+        <input type="range" id="depthslider" min="0" max="${G.times.length - 1}" step="1" value="${G.frame}">
+      </div>
+      <div class="depthctl">My boat needs <input type="number" id="draft" min="0" max="30" step="0.5" value="${draft}"> ft
+        <span class="muted small">(shallower water turns red)</span></div>
+      <div class="legend">
+        <span><i style="background:#c8a96a"></i>dry</span><span><i style="background:#e53935"></i>too shallow</span>
+        <span><i style="background:#ffd54f"></i>&lt;6 ft</span><span><i style="background:#4dd0e1"></i>6–15</span>
+        <span><i style="background:#1e88e5"></i>15–30</span><span><i style="background:#0d3c78"></i>30+ ft</span></div>
+      <div class="small" id="depthinfo" style="margin-top:6px">Tap the map for depth at a spot.</div>
+      <p class="muted small">NOAA BlueTopo survey compilation (${esc(G.meta.tiles[0]?.delivered?.slice(0, 10) ?? "")}), 50 m squares,
+        showing the <b>shallowest</b> point in each square. Tide from the Cape D &amp; Astoria gauges. Sandbars at the mouth move, so this is
+        not for navigation. Use your sounder and the chart.</p>`;
+    const slider = document.getElementById("depthslider");
+    slider.addEventListener("input", () => { G.frame = Number(slider.value); drawDepth(); });
+    document.getElementById("depthnow").addEventListener("click", () => { G.frame = G.nowIdx; slider.value = G.frame; drawDepth(); });
+    document.getElementById("draft").addEventListener("input", e => {
+      G.draft = Number(e.target.value) || 0;
+      try { localStorage.setItem("cm_draft_ft", String(G.draft)); } catch (err) { /* ignore */ }
+      drawDepth();
+    });
+    document.getElementById("depthmap").addEventListener("click", ev => depthTap(ev));
+    drawDepth();
+  });
+}
+
+/* Tide (ft above MLLW) at longitude lon: blend Cape D (west) and Astoria (east) linearly. */
+function tideBlend(ms, lon) {
+  const W = -124.0463, E = -123.7683;
+  const a = tideAt(DEPTH.cape, ms), b = tideAt(DEPTH.astoria, ms);
+  if (a == null && b == null) return null;
+  if (a == null) return b;
+  if (b == null) return a;
+  const f = Math.min(1, Math.max(0, (lon - W) / (E - W)));
+  return a + (b - a) * f;
+}
+
+function depthColor(ft, draft) {
+  if (ft <= 0) return [200, 169, 106];          // dry sand
+  if (ft < draft) return [229, 57, 53];         // too shallow for this boat
+  if (ft < 6) return [255, 213, 79];
+  if (ft < 15) return [77, 208, 225];
+  if (ft < 30) return [30, 136, 229];
+  return [13, 60, 120];
+}
+
+function drawDepth() {
+  const G = DEPTH, g = G.grid;
+  const canvas = document.getElementById("depthmap");
+  if (!canvas) return;
+  const ms = G.times[G.frame];
+  // Tide for each grid column (longitude), computed once per frame.
+  const colTide = new Float32Array(g.nx);
+  for (let c = 0; c < g.nx; c++) colTide[c] = tideBlend(ms, g.west + (c + 0.5) * g.dlon) ?? NaN;
+  // Paint the 617×379 grid into an offscreen image, then scale it to the screen smoothly.
+  const off = document.createElement("canvas"); off.width = g.nx; off.height = g.ny;
+  const octx = off.getContext("2d"); const img = octx.createImageData(g.nx, g.ny);
+  for (let r = 0; r < g.ny; r++) for (let c = 0; c < g.nx; c++) {
+    const i = r * g.nx + c, base = G.depthFt[i];
+    if (Number.isNaN(base)) continue;                         // land stays transparent
+    const [R, Gc, B] = depthColor(base + (Number.isNaN(colTide[c]) ? 0 : colTide[c]), G.draft);
+    img.data[i * 4] = R; img.data[i * 4 + 1] = Gc; img.data[i * 4 + 2] = B; img.data[i * 4 + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  const cssW = canvas.clientWidth || 340, dpr = window.devicePixelRatio || 1, cssH = cssW * g.ny / g.nx;
+  canvas.style.height = cssH + "px"; canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0b1620"; ctx.fillRect(0, 0, cssW, cssH);
+  ctx.imageSmoothingEnabled = false;                          // crisp squares: depth classes shouldn't blur
+  ctx.drawImage(off, 0, 0, cssW, cssH);
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#e8f0f5";
+  for (const [name, lat, lon] of LANDMARKS) {
+    const x = (lon - g.west) / g.dlon * (cssW / g.nx), y = (g.north - lat) / g.dlat * (cssH / g.ny);
+    ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 2 * Math.PI); ctx.fill(); ctx.fillText(name, x + 4, y - 4);
+  }
+  const tw = tideBlend(ms, -124.0463), te = tideBlend(ms, -123.7683);
+  const rel = G.frame === G.nowIdx ? " (now)" : "";
+  document.getElementById("depthtime").textContent =
+    `${fmtDayTime(new Date(ms).toISOString())}${rel} · tide ${tw != null ? tw.toFixed(1) : "?"} ft at Cape D, ${te != null ? te.toFixed(1) : "?"} ft at Astoria`;
+}
+
+function depthTap(ev) {
+  const G = DEPTH, g = G.grid, canvas = document.getElementById("depthmap");
+  const rect = canvas.getBoundingClientRect();
+  const c = Math.floor((ev.clientX - rect.left) / rect.width * g.nx), r = Math.floor((ev.clientY - rect.top) / rect.height * g.ny);
+  const info = document.getElementById("depthinfo");
+  const base = (c >= 0 && r >= 0 && c < g.nx && r < g.ny) ? G.depthFt[r * g.nx + c] : NaN;
+  if (Number.isNaN(base)) { info.textContent = "No depth data there (land or outside the survey)."; return; }
+  const tide = tideBlend(G.times[G.frame], g.west + (c + 0.5) * g.dlon) ?? 0;
+  const now = base + tide;
+  info.innerHTML = `<b>${now <= 0 ? "Dry" : now.toFixed(1) + " ft"}</b> of water · charted ${base.toFixed(1)} ft below MLLW + tide ${tide.toFixed(1)} ft`;
+}
+window.addEventListener("resize", () => { if (DEPTH && DEPTH.times) drawDepth(); });
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -655,6 +815,7 @@ async function refresh() {
   renderWindForecast(windfc, wind);
   renderBar(uscg, barfc, buoys);
   renderCurrents(currents);
+  renderDepth(cape, tides);                 // tide-adjusted depth uses the two live tide gauges
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

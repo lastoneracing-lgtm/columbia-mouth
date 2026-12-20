@@ -312,3 +312,22 @@ and limits. Quirks and request details below apply to all three.
   by pointing `find_latest_cycle`'s output at that date.
 - **Caveats:** model guidance, surface layer only (the fresh plume ebbs longer at the surface). zeta is
   relative to the model datum, not MLLW. Convert before using it for depth (Stage 5).
+
+---
+
+## Static: tide-adjusted depth grid (`web/depth/depth.png` + `depth.json`), not a pipeline source
+- **Built by:** `python -m tools.build_depth_grid` (needs `requirements-tools.txt`). Re-run when BlueTopo updates
+  our tiles (see `depth.json` → `tiles[].delivered`) or at least each season: the mouth shoals and gets dredged.
+- **Upstream:** NOAA BlueTopo (Office of Coast Survey, CC0), `https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/`.
+  Tile index: `BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_*.gpkg` (newest). 17 tiles cover our box,
+  4 m resolution, Cloud-Optimized GeoTIFF, bands Elevation / Uncertainty / Contributor, CRS NAD83 UTM 10N + **NAVD88 height**.
+- **GDAL + proxy note (Claude's workspace):** set `GDAL_CURL_CA_BUNDLE=/root/.ccr/ca-bundle.crt`.
+- **Processing:** full-res Elevation, then reprojected to a 50 m lat/lon grid (617×379) with **max elevation = shallowest**
+  per square. Converted to depth below **MLLW** using station offsets MLLW−NAVD88 (m): Cape D −0.141,
+  Hammond −0.017, Astoria +0.066, interpolated by longitude. Cells more than 4 m above MLLW are treated as land.
+- **Encoding (PNG):** value = R×256+G; depth_m = value/100 − 20; alpha 0 = land/no data. ~224 KB.
+- **App:** depth now = charted depth + tide at that time and longitude. Tide comes from `tides_cape_disappointment`
+  and `tides_astoria` (observed until the newest reading, then predicted + current residual), blended
+  linearly by longitude between the two gauges. The "my boat needs X ft" setting is saved in the phone's browser.
+- **Test:** `tests/test_depth_grid.py` checks the committed file (shape, plausible depths, deep bar channel).
+- **Caveats:** survey data ages and sandbars move. Shallowest-per-square is conservative. Not for navigation.

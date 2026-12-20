@@ -95,9 +95,14 @@ forecasts made at different lead times with what was measured. When adding a new
 forecast source, set `ARCHIVE_INTRADAY = True`. Sources too big to archive whose provider already keeps
 history (currents_sscofs) set `ARCHIVE_DAILY = False` and are skipped entirely.
 
+## Static assets
+`web/depth/depth.png` + `depth.json`: a 50 m depth grid built once by `tools/build_depth_grid.py` from NOAA
+BlueTopo. Committed to the repo and published with the app. The depth card combines it with live tides.
+
 ## Python packages
 `requirements.txt`: requests, pytest, plus numpy/h5py/fsspec/aiohttp for reading NOAA model files
-by byte range (Stage 4). Each snapshot covers ≥24 h of readings, so the archive is a continuous
+by byte range (Stage 4) and pillow (depth grid test). `requirements-tools.txt` adds rasterio/pyogrio/shapely,
+only for `tools/build_depth_grid.py`. Each snapshot covers ≥24 h of readings, so the archive is a continuous
 record. The daily commit also keeps GitHub from disabling the schedule. Because a
 bot commits to `main` daily, **always `git pull --rebase` before pushing.**
 

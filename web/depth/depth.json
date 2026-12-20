@@ -1,0 +1,106 @@
+{
+ "source": "NOAA BlueTopo (Office of Coast Survey), CC0",
+ "tile_index": "BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261218_152446.gpkg",
+ "tiles": [
+  {
+   "tile": "BH42M5J9",
+   "delivered": "2026-12-10 21:32:20"
+  },
+  {
+   "tile": "BH42N5J9",
+   "delivered": "2026-12-10 21:32:11"
+  },
+  {
+   "tile": "BH42M5JB",
+   "delivered": "2026-12-10 21:32:07"
+  },
+  {
+   "tile": "BH42N5JB",
+   "delivered": "2026-12-10 21:32:09"
+  },
+  {
+   "tile": "BH42M5JC",
+   "delivered": "2026-12-10 21:32:19"
+  },
+  {
+   "tile": "BH42N5JC",
+   "delivered": "2026-12-10 21:32:02"
+  },
+  {
+   "tile": "BH42P5JC",
+   "delivered": "2026-12-10 21:32:14"
+  },
+  {
+   "tile": "BH42P5JB",
+   "delivered": "2026-12-10 21:31:56"
+  },
+  {
+   "tile": "BH42P5J9",
+   "delivered": "2026-12-10 21:32:13"
+  },
+  {
+   "tile": "BH42Q5JB",
+   "delivered": "2026-12-10 21:32:15"
+  },
+  {
+   "tile": "BH42Q5J9",
+   "delivered": "2026-12-10 21:32:00"
+  },
+  {
+   "tile": "BH42R5JC",
+   "delivered": "2026-12-10 17:08:16"
+  },
+  {
+   "tile": "BH42R5JB",
+   "delivered": "2026-12-10 17:08:11"
+  },
+  {
+   "tile": "BH42R5J9",
+   "delivered": "2026-12-10 17:08:33"
+  },
+  {
+   "tile": "BH42S5JC",
+   "delivered": "2026-12-10 17:08:22"
+  },
+  {
+   "tile": "BH42S5JB",
+   "delivered": "2026-12-10 17:08:39"
+  },
+  {
+   "tile": "BH42S5J9",
+   "delivered": "2026-12-10 17:08:35"
+  }
+ ],
+ "built": "2026-12-20T02:10:04Z",
+ "grid": {
+  "west": -124.12,
+  "north": 46.32,
+  "dlon": 0.00064929,
+  "dlat": 0.00044916,
+  "nx": 617,
+  "ny": 379,
+  "cell_m": 50,
+  "row0": "north"
+ },
+ "encoding": {
+  "value": "R*256+G",
+  "depth_m": "value/100 - 20",
+  "alpha0": "land/no data",
+  "datum": "depth below MLLW (negative = dries at MLLW)",
+  "aggregation": "shallowest in cell"
+ },
+ "mllw_in_navd88": [
+  {
+   "lon": -124.0463,
+   "m": -0.141
+  },
+  {
+   "lon": -123.945,
+   "m": -0.017
+  },
+  {
+   "lon": -123.7683,
+   "m": 0.066
+  }
+ ]
+}

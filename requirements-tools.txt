@@ -1,0 +1,6 @@
+# Extra packages for one-off tools (not needed by the scheduled pipeline):
+#   python -m tools.build_depth_grid
+-r requirements.txt
+rasterio>=1.3
+pyogrio>=0.7
+shapely>=2.0

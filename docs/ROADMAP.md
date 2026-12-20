@@ -10,12 +10,13 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 2 | Wind: **2a live** via Synoptic (Cape D 82SW1, Clatsop Spit 3CLO3, Megler Br ODT76 + Astoria, Tongue Pt, KAST); **2b forecast** (NWS gridded, compare vs live) | **Done 2026-12-19** (2a live + 2b forecast, with forecast-vs-measured line) |
 | 3 | Bar & swell: Coast Guard report + restrictions (with history), NWS PZZ210 per-ebb forecast + warnings, buoys 46243/46029 (swell vs chop) | **Done 2026-12-19** |
 | 4 | Currents map: NOAA SSCOFS surface currents, 300 m squares, ebb/flood colors, arrows, reversal line, 36 h slider, tap readout | **Done 2026-12-19** |
-| 5 | Tide-adjusted depth: bathymetry + modeled water level | |
+| 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish counts: WDFW (data.wa.gov), ODFW Buoy 10 reports, DART Bonneville counts. Before August | |
 | 7 | Field log & accuracy scoring: Chris's on-water notes vs. what the app said. Needs private storage | |
 | 8 | Combine & design: overlays, go/where/when view, look and feel | |
 
 ## Open to-dos
+- [ ] Rebuild the depth grid each season, or when BlueTopo re-delivers our tiles (`python -m tools.build_depth_grid`).
 - [x] Chris: enable GitHub Pages (Settings → Pages → Source: GitHub Actions). See CHRIS_GUIDE.
 - [x] Chris: allow `api.tidesandcurrents.noaa.gov`, `waterservices.usgs.gov`, `www.cbr.washington.edu`.
 - [x] Replace synthetic CO-OPS fixtures with real captured responses.

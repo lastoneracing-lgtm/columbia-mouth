@@ -103,3 +103,8 @@ pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); backgr
 .curtime { font-weight: 600; margin-top: 6px; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; }
+
+/* Depth map */
+.depthctl { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.9rem; }
+.depthctl input[type=number] { width: 4.5em; background: #0f1c27; color: var(--text); border: 1px solid #1f3343;
+                               border-radius: 6px; padding: 4px 6px; font-size: 0.95rem; }

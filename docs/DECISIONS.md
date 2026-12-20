@@ -95,3 +95,17 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **Reuse the published file when the run hasn't changed**, so NOAA is only read every ~6 h.
 - **Not archived** (NOAA keeps every run). Avoids ~500 MB/year of repo growth.
 - Surface layer only for now. Depth-averaged or near-bottom current could be added if it's useful for fishing.
+
+## 2026-12-19: Stage 5 (tide-adjusted depth)
+- **NOAA BlueTopo** for depth: the best public compiled bathymetry (4 m, updated Dec 2026), covering the whole
+  box including flats, not just the USACE channel.
+- **Static grid built offline, not a scheduled source.** Bathymetry changes over months, not minutes. Rebuild
+  seasonally with the tool.
+- **50 m squares, shallowest point kept.** Conservative for grounding risk. 224 KB PNG, decoded in the browser
+  with no libraries.
+- **NAVD88 → MLLW via three tide-station offsets** (≤0.46 ft difference here), blended by longitude. A NOAA
+  VDatum grid would be more precise but adds a dependency for <0.2 ft of difference.
+- **Tide blended linearly between the Cape D and Astoria gauges.** The future uses prediction + current residual.
+  The SSCOFS water level could replace this later (needs a model-datum → MLLW conversion).
+- **Separate Depth card** with its own slider (−6 h to +36 h). Chris asked not to change the existing components
+  while building. A combined currents/depth view belongs to Stage 8.
