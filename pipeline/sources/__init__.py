@@ -12,6 +12,7 @@ from pipeline.sources import (
     tides_astoria,
     tides_cape_disappointment,
     tides_hammond,
+    wind_live,
 )
 
 # run.py processes these in order. Each one is isolated: one failing never
@@ -22,4 +23,5 @@ SOURCES = [
     tides_hammond,
     flow_port_westward,
     flow_bonneville,
+    wind_live,
 ]

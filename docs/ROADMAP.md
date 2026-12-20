@@ -7,7 +7,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 |---|---|---|
 | 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **Done 2026-12-19** (live, real NOAA data) |
 | 1 | Tides & flow: Cape Disappointment live, Hammond predicted, USGS 14246900 flow + turbidity, Bonneville outflow; daily archive | **Done 2026-12-19** (all 5 sources live; archive commit verified) |
-| 2 | Wind live + forecast: CO-OPS Astoria (Cape Disappointment has no wind sensor), ODOT Megler Bridge, KAST, NWS gridded forecast (needs Synoptic token from Chris) | |
+| 2 | Wind: **2a live** via Synoptic (Cape D 82SW1, Clatsop Spit 3CLO3, Megler Br ODT76 + Astoria, Tongue Pt, KAST); **2b forecast** (NWS gridded, compare vs live) | 2a **built 2026-12-19**; 2b next |
 | 3 | Bar & swell: NWS PZZ210 per-ebb bar forecast, CDIP 46243, NDBC 46029, Coast Guard restrictions | |
 | 4 | Currents map: NOAA SSCOFS model subset Buoy 10 to Tongue Point; speed/direction contours and reversal line | |
 | 5 | Tide-adjusted depth: bathymetry + modeled water level | |
@@ -22,4 +22,5 @@ Approach: get each feature working **independently and robustly**, then combine 
 - [ ] Chris: allow `api.waterdata.usgs.gov` so Claude can capture real USGS fixtures
       (then delete `tests/fixtures/make_usgs_fixtures.py`).
 - [ ] Optional, Chris: free USGS API key → GitHub secret `USGS_API_KEY` (only if USGS rate-limits us).
+- [ ] 2b needs `api.weather.gov` allowed for Claude to capture real fixtures (or use the dump tool on GitHub).
 - [ ] Workflow uses actions on Node 20 (deprecation warning only). Bump versions when convenient.

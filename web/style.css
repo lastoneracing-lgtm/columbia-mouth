@@ -58,3 +58,14 @@ svg.chart { width: 100%; height: auto; margin-top: 10px; display: block; }
 
 .muted { color: var(--muted); } .small { font-size: 0.8rem; }
 footer { padding: 8px 0 24px; text-align: center; }
+
+/* Wind card: one row per primary station */
+.wind-row { display: grid; grid-template-columns: 40px 1fr 84px; gap: 10px; align-items: center;
+            padding: 8px 0; border-top: 1px solid #1f3343; }
+.wind-row:first-of-type { border-top: none; }
+.wind-row .spd { font-size: 1.9rem; font-weight: 700; line-height: 1; }
+.wind-row .spd .unit { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.wind-row .name { font-weight: 600; font-size: 0.9rem; }
+.wind-row.stale { opacity: 0.55; }
+.wind-others { margin-top: 8px; font-size: 0.9rem; }
+.wind-others td { padding: 3px 6px 3px 0; }

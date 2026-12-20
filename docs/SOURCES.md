@@ -135,3 +135,49 @@ and limits. Quirks and request details below apply to all three.
   }
   ```
 - **Fixtures:** `tests/fixtures/dart_bon_outflow.csv` (real, 2026-12-20).
+
+---
+
+## `wind_live`: live wind at stations around the mouth, via Synoptic
+- **Module:** `pipeline/sources/wind_live.py`
+- **Upstream:** `https://api.synopticdata.com/v2/stations/timeseries`, a single request:
+  `stid=82SW1,3CLO3,ODT76,ASTO3,OD206,KAST&recent=360&vars=wind_speed,wind_gust,wind_direction&units=english,speed|kts&obtimezone=utc&token=…`
+- **Token:** GitHub secret `SYNOPTIC_TOKEN` (Chris's free Synoptic account). Never logged:
+  `core/http.redact()` strips it from error messages before they reach the public status page.
+- **Stations** (found with `tools/probe_synoptic.py`, 2026-12-19):
+  | ID | Where | Network | Cadence / quirks |
+  |---|---|---|---|
+  | 82SW1 | Cape Disappointment headland (~120 ft) | NOAA HADS | 15-min obs, uploaded hourly via satellite → up to ~75 min late. Sends gust 0.0 when it has no gust |
+  | 3CLO3 | Clatsop Spit, south side of entrance | NOAA HADS | Same as 82SW1 |
+  | ODT76 | Astoria-Megler Bridge (US101 MP 3.15) | ODOT | 10-min, near real time. Sensor high on the bridge, so it likely reads above surface wind |
+  | ASTO3 | Astoria tide gauge (Tongue Point) | NOAA NWLON | 6-min |
+  | OD206 | US30 at Tongue Point | ODOT | 10-min |
+  | KAST | Astoria airport | ASOS | 5-min. No gust field when calm. Sheltered |
+  The first three are "primary" (big readouts). Chris fishes between Cape D and the bridge.
+  Not available: NOAA 9440581 (Cape D tide gauge) has **no wind sensor**, and Desdemona Sands
+  Light (DMNO3) has been inactive since 2015.
+- **Quirks:**
+  - Errors come back in `SUMMARY.RESPONSE_CODE` (1 = OK) and `RESPONSE_MESSAGE`, not HTTP status.
+  - Each variable is a list parallel to `date_time`. A station lacking a sensor omits that key.
+  - Gust lower than speed is treated as missing (HADS sends 0.0).
+- **Staleness:** per station (`max_age` in STATIONS: 120 min HADS, 45 min others). A stale primary
+  station puts the whole source in `warning`. All stations empty is an error.
+- **Output `data` shape (schema_version 1):**
+  ```json
+  {
+    "units": "kt",
+    "stations": [
+      {"id": "82SW1", "name": "Cape Disappointment", "short": "Cape D", "primary": true, "note": "...",
+       "lat": 46.28, "lon": -124.05,
+       "latest": {"t": "...Z", "speed_kt": 6.9, "gust_kt": null, "dir_deg": 162.0, "dir_from": "SSE"} | null,
+       "age_min": 57, "stale": false,
+       "series": [{"t": "...Z", "s": 5.2, "g": null, "d": 160.0}, ...]     // last 6 h
+      }, ...
+    ]
+  }
+  ```
+- **Fixture:** `tests/fixtures/synoptic_wind_timeseries.json`, a real response captured on
+  GitHub 2026-12-20 ~00:55 UTC with `python -m tools.dump_fixture wind_live` (via the
+  "Probe Synoptic stations" workflow). Tests use their own `NOW` (01:00 UTC) to match it.
+- **Fallback if Synoptic stops being free:** HADS data for 82SW1/3CLO3 directly from NOAA HADS;
+  ODT76 from the ODOT TripCheck API (free key).

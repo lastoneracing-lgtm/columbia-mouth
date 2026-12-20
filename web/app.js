@@ -151,6 +151,75 @@ function tideChart(d) {
   <div class="muted small">— observed · - - predicted · │ now</div>`;
 }
 
+// ---------- Wind card (source: wind_live) -----------------------------------------
+
+/* Arrow showing where the wind is blowing TO (weather convention reports where
+ * it comes FROM, so we rotate by from+180). Drawn pointing up, then rotated. */
+function windArrow(dirFrom, size = 40) {
+  if (dirFrom == null) return `<svg width="${size}" height="${size}"></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="-20 -20 40 40" aria-label="wind from ${dirFrom}°">
+    <circle r="18" fill="none" stroke="#1f3343" stroke-width="2"/>
+    <g transform="rotate(${(dirFrom + 180) % 360})">
+      <path d="M0,-15 L7,4 L0,0 L-7,4 Z" fill="#4fc3f7"/>
+      <line x1="0" y1="0" x2="0" y2="13" stroke="#4fc3f7" stroke-width="3"/>
+    </g></svg>`;
+}
+
+/* Tiny speed (solid) + gust (faint) chart for the last 6 h. */
+function windSpark(series) {
+  if (!series || series.length < 2) return "";
+  const W = 84, H = 34;
+  const pts = series.map(p => [new Date(p.t).getTime(), p.s, p.g]);
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const vMax = Math.max(10, ...pts.map(p => Math.max(p[1], p[2] ?? 0)));   // at least 10 kt tall
+  const x = t => (t - t0) / (t1 - t0 || 1) * W;
+  const y = v => H - 2 - v / vMax * (H - 4);
+  const line = idx => pts.filter(p => p[idx] != null)
+    .map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[idx]).toFixed(1)}`).join("");
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="last 6 hours">
+    <path d="${line(2)}" fill="none" stroke="#8aa1b1" stroke-width="1" opacity="0.7"/>
+    <path d="${line(1)}" fill="none" stroke="#4fc3f7" stroke-width="2"/></svg>`;
+}
+
+function renderWind(env) {
+  const body = document.querySelector("#card-wind .card-body");
+  if (!env || !env.data) {
+    body.innerHTML = statusBanner(env) || `<div class="banner error">Unavailable: no wind data yet</div>`;
+    return;
+  }
+  const stations = env.data.stations;
+  const primary = stations.filter(s => s.primary);
+  const others = stations.filter(s => !s.primary && s.latest);
+
+  const rows = primary.map(s => {
+    if (!s.latest) {
+      return `<div class="wind-row stale"><div></div><div><div class="name">${esc(s.name)}</div>
+              <div class="muted small">no recent data</div></div><div></div></div>`;
+    }
+    const L = s.latest;
+    const gust = L.gust_kt != null ? ` · gust ${Math.round(L.gust_kt)}` : "";
+    return `<div class="wind-row ${s.stale ? "stale" : ""}" title="${esc(s.note)}">
+      ${windArrow(L.dir_deg, 38)}
+      <div><div class="name">${esc(s.short)}</div>
+        <div><span class="spd">${Math.round(L.speed_kt)}<span class="unit"> kt</span></span>
+             <span class="muted">${gust}${L.dir_from ? ` · from ${L.dir_from}` : ""}</span></div>
+        <div class="muted small">${fmtTime(L.t)} (${ago(L.t)})${s.stale ? " · OLD" : ""}</div></div>
+      ${windSpark(s.series)}
+    </div>`;
+  }).join("");
+
+  const otherRows = others.map(s =>
+    `<tr><td>${esc(s.short)}</td><td>${Math.round(s.latest.speed_kt)} kt${s.latest.gust_kt != null ? ` g${Math.round(s.latest.gust_kt)}` : ""}</td>
+     <td>${s.latest.dir_from ?? ""}</td><td class="muted">${ago(s.latest.t)}</td></tr>`).join("");
+
+  body.innerHTML = `
+    ${statusBanner(env)}
+    ${rows}
+    ${otherRows ? `<table class="wind-others"><tr><td colspan="4" class="muted small">Other stations</td></tr>${otherRows}</table>` : ""}
+    <p class="muted small">Arrows point where the wind is blowing. Charts: last 6 h (solid = speed, faint = gusts).
+      Cape D &amp; Clatsop Spit upload hourly; the bridge sensor sits high and may read above water-level wind.</p>`;
+}
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -285,10 +354,12 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [tides, cape, hammond, pw, bon, status] = await Promise.all([
+  const [wind, tides, cape, hammond, pw, bon, status] = await Promise.all([
+    loadJson("wind_live"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
+  renderWind(wind);
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

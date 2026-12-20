@@ -55,7 +55,8 @@ jobs:
 
       - name: Fetch data from all sources
         env:
-          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}   # optional; empty if the secret isn't set
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}       # optional; empty if the secret isn't set
+          SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}   # required by wind_live; GitHub masks it in logs
         run: python -m pipeline.run
 
       # Daily only: save today's data into archive/ and commit it. The commit

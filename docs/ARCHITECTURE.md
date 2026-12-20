@@ -95,6 +95,16 @@ bot commits to `main` daily, **always `git pull --rebase` before pushing.**
 | Name | Used by | Required? |
 |---|---|---|
 | `USGS_API_KEY` | `flow_port_westward` (free key from api.data.gov) | No. Raises rate limits |
+| `SYNOPTIC_TOKEN` | `wind_live` (Chris's free Synoptic account) | Yes, for wind |
+
+Secrets reach code only as environment variables. `core/http.redact()` removes them from any
+error text, because error messages are published on the public status page. Test: `test_run.py`.
+
+## Helper tools (`tools/`), not part of the scheduled pipeline
+| File | Use |
+|---|---|
+| `tools/probe_synoptic.py` | Lists Synoptic wind stations near the mouth (Actions → "Probe Synoptic stations") |
+| `tools/dump_fixture.py` | Prints a source's raw live response for saving as a test fixture, when Claude's workspace can't reach that API but GitHub can |
 
 ## Known limitations
 - GitHub's scheduled jobs can run a few minutes late, and sometimes skip at busy times.

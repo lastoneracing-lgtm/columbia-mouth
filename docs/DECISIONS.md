@@ -43,3 +43,16 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **Daily archive as gzipped snapshots committed to the repo** (`archive/YYYY/MM/DD/`).
   It's simple, has no extra services, and its daily commit keeps the schedule alive. Expected
   size is ~5–10 MB/year. If it grows too big, move it to a separate branch or repo.
+
+## 2026-12-19: Stage 2a (live wind)
+- **Synoptic for live wind** (Chris's free token). One request covers NOAA HADS, ODOT, NOAA
+  NWLON and airport stations. Direct-from-source fallbacks are noted in SOURCES.md.
+- **Primary stations: Cape D (82SW1), Clatsop Spit (3CLO3), Megler Bridge (ODT76).** Chris asked for
+  Cape D + the bridge. Clatsop Spit was added because it sits right on the south side of his
+  water. NOAA's Cape D tide gauge has no wind sensor (Claude's earlier research note was wrong).
+- **Knots** for wind (boating standard). Easy to switch in the app if Chris prefers mph.
+- **Secret redaction added** (`core/http.redact`) after noticing request errors could leak the
+  token onto the public status page.
+- **HADS gust 0.0 is treated as missing** (gust < speed is impossible).
+- The bridge sensor's height means it likely reads high vs. the water. Not corrected yet: Chris's
+  Stage 7 field notes will tell us by how much.

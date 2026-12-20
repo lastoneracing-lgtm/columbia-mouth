@@ -111,15 +111,20 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
                 if s is None:                                           # skip readings with no valid speed
                     continue
                 d = _clean(drn[i], 0, 360)
+                g = _clean(gst[i], lo, hi)
+                # A gust can't be lower than the steady wind. The HADS stations send
+                # gust=0 when they have no gust value, so treat that as missing.
+                if g is not None and g < s:
+                    g = None
                 series.append({"t": utc_iso(datetime.fromisoformat(t.replace("Z", "+00:00"))),
-                               "s": s, "g": _clean(gst[i], lo, hi), "d": d})
+                               "s": s, "g": g, "d": d})
             entry["series"] = series
             if series:
                 last = series[-1]
                 entry["latest"] = {"t": last["t"], "speed_kt": last["s"], "gust_kt": last["g"],
                                    "dir_deg": last["d"], "dir_from": cardinal(last["d"])}
                 age = (now - datetime.fromisoformat(last["t"].replace("Z", "+00:00"))).total_seconds() / 60
-                entry["age_min"] = round(age)
+                entry["age_min"] = max(0, round(age))   # clamp: station clocks can run slightly ahead
         entry["stale"] = entry["latest"] is None or entry["age_min"] > cfg["max_age"]
         if entry["stale"] and cfg["primary"]:
             problems.append(f"{cfg['short']} " + ("no data" if entry["latest"] is None
