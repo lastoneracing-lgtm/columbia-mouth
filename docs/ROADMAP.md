@@ -6,8 +6,8 @@ Approach: get each feature working **independently and robustly**, then combine 
 | Stage | What | Status |
 |---|---|---|
 | 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **Done 2026-12-19** (live, real NOAA data) |
-| 1 | Tides & flow: Cape Disappointment live, Hammond predicted, USGS 14246900 flow + turbidity, Bonneville outflow; daily archive | **Built 2026-12-19**, verifying live |
-| 2 | Wind live + forecast: CO-OPS Astoria & Cape Disappointment, ODOT Megler Bridge, KAST, NWS gridded forecast (needs Synoptic token from Chris) | |
+| 1 | Tides & flow: Cape Disappointment live, Hammond predicted, USGS 14246900 flow + turbidity, Bonneville outflow; daily archive | **Done 2026-12-19** (all 5 sources live; archive commit verified) |
+| 2 | Wind live + forecast: CO-OPS Astoria (Cape Disappointment has no wind sensor), ODOT Megler Bridge, KAST, NWS gridded forecast (needs Synoptic token from Chris) | |
 | 3 | Bar & swell: NWS PZZ210 per-ebb bar forecast, CDIP 46243, NDBC 46029, Coast Guard restrictions | |
 | 4 | Currents map: NOAA SSCOFS model subset Buoy 10 to Tongue Point; speed/direction contours and reversal line | |
 | 5 | Tide-adjusted depth: bathymetry + modeled water level | |
