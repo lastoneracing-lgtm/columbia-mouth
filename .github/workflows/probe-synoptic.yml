@@ -1,0 +1,24 @@
+# Manual helper: list Synoptic wind stations near the mouth (see tools/probe_synoptic.py).
+# Run from Actions tab → "Probe Synoptic stations" → Run workflow. Read-only, publishes nothing.
+name: Probe Synoptic stations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: List wind stations
+        env:
+          SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}   # GitHub hides this value in logs
+        run: python tools/probe_synoptic.py
