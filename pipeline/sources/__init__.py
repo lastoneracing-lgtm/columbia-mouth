@@ -12,6 +12,7 @@ from pipeline.sources import (
     tides_astoria,
     tides_cape_disappointment,
     tides_hammond,
+    wind_forecast_nws,
     wind_live,
 )
 
@@ -24,4 +25,5 @@ SOURCES = [
     flow_port_westward,
     flow_bonneville,
     wind_live,
+    wind_forecast_nws,
 ]

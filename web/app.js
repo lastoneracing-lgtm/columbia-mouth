@@ -220,6 +220,61 @@ function renderWind(env) {
       Cape D &amp; Clatsop Spit upload hourly; the bridge sensor sits high and may read above water-level wind.</p>`;
 }
 
+// ---------- Wind forecast card (source: wind_forecast_nws, compared with wind_live) --
+
+/* "5 g7 NW" style cell for one forecast hour */
+function fcCell(h) {
+  if (!h) return "—";
+  const g = h.gust_kt != null ? `<span class="muted"> g${Math.round(h.gust_kt)}</span>` : "";
+  return `${Math.round(h.speed_kt)}${g} <span class="muted">${h.dir_from ?? ""}</span>`;
+}
+
+function renderWindForecast(env, live) {
+  const body = document.querySelector("#card-windfc .card-body");
+  if (!env || !env.data) {
+    body.innerHTML = statusBanner(env) || `<div class="banner error">Unavailable: no forecast yet</div>`;
+    return;
+  }
+  const pts = env.data.points;
+  const now = Date.now();
+  // Index each point's hours by timestamp so the table can line them up.
+  const byPoint = pts.map(p => new Map(p.hourly.map(h => [new Date(h.t).getTime(), h])));
+
+  // --- "Forecast vs measured right now" for points that pair with a live station ---
+  const liveById = new Map((live && live.data ? live.data.stations : []).map(s => [s.id, s]));
+  const hourNow = Math.floor(now / 3600e3) * 3600e3;
+  const cmp = pts.map((p, i) => {
+    const fc = byPoint[i].get(hourNow);
+    const st = liveById.get(p.pairs_with);
+    if (!fc || !st || !st.latest || st.stale) return "";
+    const diff = Math.round(st.latest.speed_kt - fc.speed_kt);
+    const cls = diff >= 3 ? "diff-up" : diff <= -3 ? "diff-down" : "";
+    const word = diff > 0 ? `${diff} kt windier than forecast` : diff < 0 ? `${-diff} kt calmer than forecast` : "matches forecast";
+    return `<div class="cmp"><b>${esc(st.short)}</b>: forecast ${Math.round(fc.speed_kt)} kt, measured
+      ${Math.round(st.latest.speed_kt)} kt → <span class="${cls}">${word}</span></div>`;
+  }).join("");
+
+  // --- Table: next 24 h in 2-hour steps, plus hours 24–48 in a fold-out ---
+  const row = t => `<tr><td class="t">${new Date(t).toLocaleString("en-US", { timeZone: TZ, weekday: "short", hour: "numeric" })}</td>` +
+    byPoint.map(m => `<td>${fcCell(m.get(t))}</td>`).join("") + "</tr>";
+  const head = `<tr><th></th>${pts.map(p => `<th>${esc(p.id === "mouth" ? "Mouth" : p.id === "hammond" ? "Hammond" : "Bridge")}</th>`).join("")}</tr>`;
+  const times = (fromH, toH) => {
+    const out = [];
+    for (let h = fromH; h <= toH; h += 2) out.push(hourNow + h * 3600e3);
+    return out;
+  };
+  const first = times(0, 22).map(row).join("");
+  const later = times(24, 48).map(row).join("");
+
+  body.innerHTML = `
+    ${statusBanner(env)}
+    ${cmp || `<div class="muted small">Forecast vs measured: waiting for fresh live readings.</div>`}
+    <table class="fc">${head}${first}</table>
+    <details><summary>Tomorrow (24–48 h)</summary><table class="fc">${head}${later}</table></details>
+    <p class="muted small">Knots; "g" = gusts; direction wind comes from. NWS grid forecast, updated
+      ${ago(pts[0].updated)}. The "windier than forecast" numbers will show how much to add to the forecast on this water.</p>`;
+}
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -354,12 +409,13 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, tides, cape, hammond, pw, bon, status] = await Promise.all([
-    loadJson("wind_live"),
+  const [wind, windfc, tides, cape, hammond, pw, bon, status] = await Promise.all([
+    loadJson("wind_live"), loadJson("wind_forecast_nws"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
   renderWind(wind);
+  renderWindForecast(windfc, wind);
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

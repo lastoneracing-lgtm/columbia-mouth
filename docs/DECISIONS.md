@@ -56,3 +56,12 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **HADS gust 0.0 is treated as missing** (gust < speed is impossible).
 - The bridge sensor's height means it likely reads high vs. the water. Not corrected yet: Chris's
   Stage 7 field notes will tell us by how much.
+
+## 2026-12-19: Stage 2b (wind forecast)
+- **NWS raw gridpoint data** (not the text or hourly forecast endpoints): it includes gusts, is
+  hourly, and is the official forecast. Three cells along the river, each paired with a live station.
+- **Forecast-vs-measured shown live in the app.** Measuring the bias properly (by hour, wind
+  direction, tide stage) waits for archive history and Chris's field log (Stage 7).
+- **Fixtures trimmed** to the wind fields to keep the repo small (still real data).
+- **Archive limitation noted:** daily snapshots save one forecast issue per day. If bias analysis
+  needs several lead times, archive forecasts more often (e.g. every 6 h).

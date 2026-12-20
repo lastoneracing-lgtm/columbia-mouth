@@ -181,3 +181,38 @@ and limits. Quirks and request details below apply to all three.
   "Probe Synoptic stations" workflow). Tests use their own `NOW` (01:00 UTC) to match it.
 - **Fallback if Synoptic stops being free:** HADS data for 82SW1/3CLO3 directly from NOAA HADS;
   ODT76 from the ODOT TripCheck API (free key).
+
+---
+
+## `wind_forecast_nws`: NWS hourly wind forecast at three river points
+- **Module:** `pipeline/sources/wind_forecast_nws.py`
+- **Upstream:** `https://api.weather.gov/gridpoints/PQR/{x},{y}` (raw ~2.5 km grid data, no key).
+  NWS requires a User-Agent (ours is in `config.USER_AGENT`).
+- **Points** (grid cells looked up via `/points/{lat},{lon}` on 2026-12-19):
+  | id | lat, lon | grid | paired live station |
+  |---|---|---|---|
+  | mouth | 46.255, −124.03 | PQR/77,147 | 82SW1 Cape D |
+  | hammond | 46.225, −123.94 | PQR/79,145 | 3CLO3 Clatsop Spit |
+  | bridge | 46.215, −123.86 | PQR/82,144 | ODT76 Megler Bridge |
+  If NWS re-grids (404 / "Data Unavailable"), redo the `/points` lookup and update `POINTS`.
+- **Format quirks:** each field is a list of runs `{"validTime": "<start>/<ISO duration>", "value": ...}`,
+  where the value holds for that duration (`PT1H`, `PT3H`, `P1D`, `P1DT6H`). We expand them to hourly.
+  Speeds are **km/h** (÷1.852 → knots). Direction is degrees the wind comes from. Gust lower than
+  speed is treated as missing.
+- **Bonus for Stage 3:** the same grid response has `waveHeight`, `primarySwellHeight`,
+  `windWaveHeight` (meters) at the mouth cell.
+- **Output `data` shape (schema_version 1):**
+  ```json
+  {
+    "units": "kt",
+    "points": [
+      {"id": "mouth", "name": "...", "lat": ..., "lon": ..., "grid": "PQR/77,147", "pairs_with": "82SW1",
+       "updated": "...Z",
+       "hourly": [{"t": "...Z", "speed_kt": 5.0, "gust_kt": 7.0, "dir_deg": 320, "dir_from": "NW"}, ...]}  // now → +48 h
+    ]
+  }
+  ```
+- **Fixtures:** `tests/fixtures/nws_grid_PQR_*.json`, real responses captured 2026-12-20 ~01:00 UTC,
+  **trimmed** to `updateTime`, `validTimes`, `windSpeed`, `windGust`, `windDirection` (full files ~200 KB).
+- **App:** the forecast card compares the current-hour forecast with the paired live station
+  ("X kt windier than forecast"). This is the first step toward measuring river-vs-forecast bias.

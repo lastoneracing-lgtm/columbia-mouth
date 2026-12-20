@@ -69,3 +69,13 @@ footer { padding: 8px 0 24px; text-align: center; }
 .wind-row.stale { opacity: 0.55; }
 .wind-others { margin-top: 8px; font-size: 0.9rem; }
 .wind-others td { padding: 3px 6px 3px 0; }
+
+/* Wind forecast table */
+table.fc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 6px; }
+table.fc th { color: var(--muted); font-weight: 500; text-align: left; padding: 2px 4px 4px 0; }
+table.fc td { padding: 3px 4px 3px 0; border-top: 1px solid #1f3343; white-space: nowrap; }
+table.fc td.t { color: var(--muted); }
+.cmp { font-size: 0.9rem; padding: 4px 0; }
+.cmp .diff-up { color: var(--stale); font-weight: 600; }
+.cmp .diff-down { color: var(--accent); font-weight: 600; }
+details summary { color: var(--muted); font-size: 0.85rem; margin-top: 6px; cursor: pointer; }
