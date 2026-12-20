@@ -52,6 +52,12 @@ def get_json(url: str, params: dict | None = None, *, fixture: str) -> dict:
 def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
     """Fetch a URL and return the body as text (for CSV and other non-JSON sources).
     Same timeouts, retries, and offline-fixture behavior as get_json()."""
+    return get_bytes(url, params, fixture=fixture).decode("utf-8", errors="replace")
+
+
+def get_bytes(url: str, params: dict | None = None, *, fixture: str) -> bytes:
+    """Fetch a URL and return the raw body (for PDFs and other binary files).
+    All the other get_* functions go through here: one place for retries and offline mode."""
     if is_offline():
         # Offline: read the saved sample and return it exactly as if it had
         # come from the network. A missing fixture is a test-setup bug, so
@@ -59,7 +65,7 @@ def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
         path = config.FIXTURES_DIR / fixture
         if not path.exists():
             raise FetchError(f"offline mode: fixture not found: {path}")
-        return path.read_text()
+        return path.read_bytes()
 
     wait = config.HTTP_RETRY_WAIT_SECONDS          # first pause length; doubles each retry
     last_error: Exception | None = None             # remember why the last attempt failed
@@ -72,9 +78,12 @@ def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
                 timeout=config.HTTP_TIMEOUT_SECONDS,
             )
             response.raise_for_status()   # turn 4xx/5xx HTTP codes into an exception
-            return response.text          # raw body; get_json() parses it if needed
+            return response.content       # raw bytes; get_text()/get_json() decode as needed
         except requests.RequestException as exc:
             last_error = exc                         # keep it for the final error message
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status == 404:
+                break                                # missing file: retrying won't help
             if attempt < config.HTTP_RETRIES:        # don't sleep after the final attempt
                 time.sleep(wait)
                 wait *= 2                            # back off: 5s, 10s, ...
@@ -82,7 +91,7 @@ def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
     # status page message is actually useful for diagnosing the problem.
     # redact() strips secrets: requests' error text often includes the full URL
     # with ?token=..., and this message ends up on the PUBLIC status page.
-    raise FetchError(redact(f"request failed after {config.HTTP_RETRIES} attempts: {url} ({last_error})"))
+    raise FetchError(redact(f"request failed after {attempt} attempt(s): {url} ({last_error})"))
 
 
 # Query-string keys whose values must never appear in messages or logs.

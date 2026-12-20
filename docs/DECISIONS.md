@@ -109,3 +109,14 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   The SSCOFS water level could replace this later (needs a model-datum → MLLW conversion).
 - **Separate Depth card** with its own slider (−6 h to +36 h). Chris asked not to change the existing components
   while building. A combined currents/depth view belongs to Stage 8.
+
+## 2026-12-19: Stage 6 (fish counts)
+- **Oregon Buoy 10 from ODFW's season PDF** (daily estimates, the best granularity available). Parsed by word position
+  and self-checked against ODFW's weekly totals.
+- **Washington Buoy 10 left out on purpose.** wdfw.wa.gov blocks scripts (403). Making a script pose as a web
+  browser to get past that would circumvent their block, so we don't. WDFW's open data doesn't include Buoy 10.
+  Revisit if they publish it openly. (Auto mode also refused the browser-impersonation request during development.)
+- **Bonneville counts from DART**, compared with the same dates last year (simpler and more honest than a
+  10-year average we'd have to compute ourselves).
+- **No catch location data exists in any public source.** "Where fish were caught" waits for Chris's log (Stage 7).
+- `core/http.get_bytes()` added. All fetches now go through it, and a 404 no longer retries.

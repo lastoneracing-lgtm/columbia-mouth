@@ -331,3 +331,44 @@ and limits. Quirks and request details below apply to all three.
   linearly by longitude between the two gauges. The "my boat needs X ft" setting is saved in the phone's browser.
 - **Test:** `tests/test_depth_grid.py` checks the committed file (shape, plausible depths, deep bar channel).
 - **Caveats:** survey data ages and sandbars move. Shallowest-per-square is conservative. Not for navigation.
+
+---
+
+## `fish_buoy10_odfw`: Oregon Buoy 10 daily catch estimates (ODFW season PDF)
+- **Module:** `pipeline/sources/fish_buoy10_odfw.py` (needs `pdfplumber`)
+- **Upstream:** `https://www.dfw.state.or.us/fish/OSCRP/CRM/sport_fishery_updates/docs/B10_<YEAR>.pdf`. The folder
+  listing returns 403, but the files themselves download fine. This year's file is tried first, then last year's
+  (off-season, or before the first report is posted).
+- **Format:** "Catch Summary Report", one row per day: `D-Mon` + 13 numbers: boats, trips, kept
+  Chinook/coho/steelhead/total, per-angler Chinook/coho/steelhead/total, released Chinook/coho/steelhead.
+  A "Total" row ends each week. Dates may use `-`, `‐` (U+2010) or `–`. 2025 spans 4 pages, 2026 is 1 page.
+  Plain text extraction garbles rows next to the "Week NN" label, so lines are rebuilt from word positions
+  (`extract_words`, grouped by height).
+- **Self-check:** daily `total_kept` must add up to each weekly Total (±3). A mismatch puts the source in `warning`.
+- **Season logic:** "in season" if it's this year's report and the newest day with trips is within 7 days. Zero-trip
+  padding days (late Oct) are excluded from first/last day.
+- **Output `data` (schema_version 1):** `{"source_url", "season": {"year", "status", "first_day", "last_day", "trips",
+  "chinook_kept", "coho_kept", "steelhead_kept", "per_angler"}, "weeks": [{"start", "end", "boats", "trips",
+  "chinook_kept", "coho_kept", "total_kept", "total_per_angler"}], "days": [{"date", "boats", "trips", "chinook_kept",
+  "coho_kept", "steelhead_kept", "total_kept", "chinook_per_angler", "coho_per_angler", "total_per_angler",
+  "chinook_released", "coho_released", "steelhead_released"}]}`
+- **Fixtures:** `odfw_B10_2026.pdf`, `odfw_B10_2025.pdf` (real).
+- **Washington side NOT included.** WDFW's Buoy 10 page has a good daily table (boats, anglers, Chinook/coho kept,
+  retention rules), but `wdfw.wa.gov` returns 403 to scripts (Varnish edge block), and WDFW's open-data creel
+  datasets on data.wa.gov don't cover Buoy 10 (checked 2026-12-19). **We don't circumvent blocks.** If WDFW
+  publishes Buoy 10 to data.wa.gov later, add it as its own source.
+
+---
+
+## `fish_bonneville_dart`: Bonneville Dam daily adult counts (Columbia River DART)
+- **Module:** `pipeline/sources/fish_bonneville_dart.py`
+- **Upstream:** `https://www.cbr.washington.edu/dart/cs/php/rpt/adult_daily.php?sc=1&outputFormat=csv&proj=BON&span=no&year=YYYY&startdate=M/D&enddate=M/D`.
+  One year per query, so windows crossing New Year are split into two requests.
+- **Requests:** the last 45 days this year + the same dates last year (for "vs last year").
+- **CSV:** `Project,Date,Chinook Run,Chin,JChin,Stlhd,WStlhd,Sock,Coho,JCoho,Shad,…,TempC`, then long notes
+  paragraphs, so only lines starting `Project,`/`Bonneville,` are used. Blank = not counted (None). Small negative
+  values happen (fallback adjustments) and are kept as published. Nov–Mar counts are from video and lag days.
+- **Output `data` (schema_version 1):** `{"location", "newest_date", "days": [{"date", "chinook", "chinook_jack", "coho",
+  "coho_jack", "steelhead", "steelhead_wild", "sockeye", "shad", "temp_f"}], "compare_window_days",
+  "compare": {"chinook"|"chinook_jack"|"coho"|"steelhead": {"this_year", "last_year"}}}`
+- **Fixtures:** `dart_bon_adults_this.csv`, `dart_bon_adults_last.csv` (real, 2026-12-20).

@@ -1,0 +1,59 @@
+Project,Date,Chinook Run,Chin,JChin,Stlhd,WStlhd,Sock,Coho,JCoho,Shad,LmpryDay,LmpryNight,LmpryCombined,LmpryLPS,BTrout,Chum,Pink,TempC
+Bonneville,2026-11-05,Fa,351,96,6,2,,338,34,,,,,,,30,,
+Bonneville,2026-11-06,Fa,97,24,,,,142,13,,,,,,,14,,
+Bonneville,2026-11-07,Fa,57,5,1,1,,139,20,,,1,1,,,10,,
+Bonneville,2026-11-08,Fa,32,6,2,1,,142,11,,,,,,,29,,
+Bonneville,2026-11-09,Fa,30,6,2,2,,146,8,,,,,,,28,,
+Bonneville,2026-11-10,Fa,24,9,2,3,,110,7,,,,,,,46,,
+Bonneville,2026-11-11,Fa,59,13,14,9,,455,42,,,,,,,83,,
+Bonneville,2026-11-12,Fa,27,1,-1,-2,,176,23,,,,,,,16,,
+Bonneville,2026-11-13,Fa,12,5,7,,,101,14,,,,,,,19,,
+Bonneville,2026-11-14,Fa,16,1,1,1,,148,14,,,,,,,14,,
+Bonneville,2026-11-15,Fa,9,2,1,1,,62,3,,,,,,,17,,
+Bonneville,2026-11-16,,5,,3,2,,64,2,,,,,,,14,,
+Bonneville,2026-11-17,,4,2,1,,,32,3,,,,,,,31,,
+Bonneville,2026-11-18,,3,,3,1,,51,,,,,,,,10,,
+Bonneville,2026-11-19,,9,,3,1,,20,1,,,,,,,14,,
+Bonneville,2026-11-20,,7,,2,2,,14,,,,,,,,10,,
+Bonneville,2026-11-21,,11,2,3,3,,24,2,,,,,,,3,,
+Bonneville,2026-11-22,,10,,1,,,9,2,,,,,,,14,,
+Bonneville,2026-11-23,,11,,4,,,36,1,,,,,,,21,,
+Bonneville,2026-11-24,,8,1,2,1,,22,7,,,,,,,25,,
+Bonneville,2026-11-25,,7,-1,2,2,,33,2,,,,,,,12,,
+Bonneville,2026-11-26,,6,1,3,,,62,2,,,,,,,15,,
+Bonneville,2026-11-27,,2,-1,2,1,,62,5,,,,,,,18,,
+Bonneville,2026-11-28,,7,,1,2,,200,48,,,,,,,6,,
+Bonneville,2026-11-29,,-1,1,1,,,72,8,,,,,,,,,
+Bonneville,2026-11-30,,-1,,1,-1,,40,5,,,,,,,1,,
+Bonneville,2026-12-01,,10,4,1,4,,77,25,,,,,,,6,,
+Bonneville,2026-12-02,,6,2,2,2,,22,3,,,,,,,,,
+Bonneville,2026-12-03,,1,3,-2,1,,4,2,,,,,,,1,,
+Bonneville,2026-12-04,,5,2,2,1,,3,1,,,,,,,-1,,
+Bonneville,2026-12-05,,,,3,2,,2,1,,,,,,,-1,,
+Bonneville,2026-12-06,,2,,-2,,,,-1,,,,,,,,,
+Bonneville,2026-12-07,,2,,4,3,,3,1,,,,,,,1,,
+Bonneville,2026-12-08,,1,1,-2,,,,,,,,,,,,,
+Bonneville,2026-12-09,,1,,,-1,,2,,,,,,,,,,
+Bonneville,2026-12-10,,4,,1,2,,21,-1,,,,,,,,,
+Bonneville,2026-12-11,,,3,,1,,54,12,,1,,1,,,,,
+Bonneville,2026-12-12,,,,,,,30,4,,,,,,,1,,
+Bonneville,2026-12-13,,,,2,2,,19,,,,,,,,,,
+Bonneville,2026-12-14,,1,1,2,,,18,4,,,,,,,,,
+Bonneville,2026-12-15,,,,3,4,,24,,,,,,,,,,
+Bonneville,2026-12-16,,1,2,,2,,12,4,,,,,,,,,
+Bonneville,2026-12-17,,1,1,6,5,,,,,,,,,,,,
+Notes:
+Columbia River DART
+2026 Adult Passage Daily Counts at Bonneville
+2026-11-05 to 2026-12-18
+Generated 19 Dec 2026 18:27:25 PST. DART Adult Passage Daily Counts www.cbr.washington.edu/dart/query/adult_daily.
+Last Date 2026-12-18. Last possible Data Date is 2026-12-18.
+Data Courtesy of U.S. Army Corps of Engineers.
+USACE Data Disclaimer: These data are furnished with the understanding that the U.S. Army Corps of Engineers makes no warranties concerning the accuracy; reliability; or suitability of this data for any particular purpose.
+USACE Dams Video and Live Counting: From November through March; video tape fish counting occurs at US Army Corps of Engineers dams with fish ladders on the Columbia and Snake Rivers. Fish counting by video tape takes at least a few days to process: the fish counters have to make; collect; and read the tapes; and then submit their fish counts. DART retrieves and posts the data as soon as it is made available. On April 1; live fish counting resumes at all 8 Columbia River and Snake River Corps dams with fish ladders: from April through October each year for 16 hours each day; fish counters working at each fish ladder look directly into the fish ladders to count the fish passing by.
+Temperature (TempC) is reported in degrees Celsius. Source of temperature  data varies by project. At most projects; it is scrollcase or water quality temperature data. At Wells; it is the Fishway Attraction Flow temperature which is pumped from tailrace.
+Steelhead Counts: The Steelhead parameter includes both hatchery and wild counts. Prior to 1995 wild steelhead data was not published on a daily basis. The Steelhead-Wild parameter is a subset of the total steelhead and may include unmarked hatchery fish.
+Chinook Run Dates: Chinook runs (referring to the season when adults migrate upstream) are based on run schedules by project as reported by the U.S. Army Corps of Engineers; Yakima Klickitat Fisheries Project and Oregon Department of Fish and Wildlife.
+Lamprey Counts: Historically; DART has only offered daytime counts (fish counting hours 1-16) which were identified as Lamprey but not specified as daytime counts. As of 2025-11-14; where available; DART offers up to three mutually exclusive lamprey counts: daytime fishway ladder counts (hours 1-16); nighttime fishway ladder counts (hours 17-24); and LPS (24 hour count in Lamprey Passage Systems).
+'Lamprey are particularly difficult to count in conventional fishways designed to pass and enumerate Pacific Salmon (Oncorhynchus spp.). Lamprey move back and forth in the count station window; spending long periods of time in one place and are more likely to pass at night than salmonids. Further; lamprey use a variety of routes to pass over a dam including the navigation locks; the auxiliary water supply; and specific lamprey passage structures. Due to these life history traits; a variety of passage design improvements (e.g.; lamprey-specific passage structures; Washington Shore ladder redesign; Bradford Island lamprey orifices; serpentine weir rest boxes) and enumeration techniques (e.g.; lamprey optical counters) have and continue to be developed and implemented to improve lamprey passage and enumeration at dams operated and maintained by the U.S. Army Corps of Engineers. In light of the constraints to lamprey passage and enumeration due to their life history; and recognizing the changes that have occurred in the last two decades to improve both measures; it is perhaps most accurate to view the lamprey counts from 2015 as an approximation of passage for the species.' (R. Wertheimer; USACE; personal communication; January 30; 2026)
+"DART Data Citation. Columbia River DART, Columbia Basin Research, University of Washington. (2026). Adult Passage Daily Counts. Available from https://www.cbr.washington.edu/dart/query/adult_daily."

@@ -1,0 +1,60 @@
+Project,Date,Chinook Run,Chin,JChin,Stlhd,WStlhd,Sock,Coho,JCoho,Shad,LmpryDay,LmpryNight,LmpryCombined,LmpryLPS,BTrout,Chum,Pink,TempC
+Bonneville,2025-11-05,Fa,58,16,34,15,,184,22,,,,,,,18,,
+Bonneville,2025-11-06,Fa,38,13,30,14,,107,14,,,,,,,21,,
+Bonneville,2025-11-07,Fa,11,1,18,9,,169,19,,,,,,,46,,
+Bonneville,2025-11-08,Fa,15,3,31,11,,175,10,,,,,,,12,,
+Bonneville,2025-11-09,Fa,6,4,26,15,,149,6,,,,,,,24,,
+Bonneville,2025-11-10,Fa,23,2,22,11,,93,5,,,,,,,22,,
+Bonneville,2025-11-11,Fa,19,1,27,19,,27,1,,,,,,,14,,
+Bonneville,2025-11-12,Fa,13,1,24,11,,28,1,,-1,,-1,,,12,,
+Bonneville,2025-11-13,Fa,27,5,14,7,,23,5,,,,,,,22,,
+Bonneville,2025-11-14,Fa,11,1,17,10,,7,1,,,,,,,8,,
+Bonneville,2025-11-15,Fa,9,2,16,12,,11,1,,,,,,,13,,
+Bonneville,2025-11-16,,6,2,8,4,,14,2,,,,,,,15,,
+Bonneville,2025-11-17,,1,-1,11,7,,13,3,,,,,,,8,,
+Bonneville,2025-11-18,,8,1,12,2,,13,,,,,,,,10,,
+Bonneville,2025-11-19,,-2,1,9,5,,15,,,,,,,,4,,
+Bonneville,2025-11-20,,4,1,9,2,,2,2,,,,,,,5,,
+Bonneville,2025-11-21,,2,1,6,4,,1,,,,,,,,17,,
+Bonneville,2025-11-22,,3,,9,2,,8,,,,,,,,3,,
+Bonneville,2025-11-23,,,,9,3,,2,1,,,,,,,7,,
+Bonneville,2025-11-24,,4,,8,5,,9,1,,,,,,,6,,
+Bonneville,2025-11-25,,5,,8,6,,3,1,,,,,,,5,,
+Bonneville,2025-11-26,,3,1,7,8,,5,,,,,,,,10,,
+Bonneville,2025-11-27,,2,,17,11,,4,1,,,,,,,2,,
+Bonneville,2025-11-28,,-1,1,12,10,,10,4,,,,,,,4,,
+Bonneville,2025-11-29,,2,,18,11,,12,,,,,,,,8,,
+Bonneville,2025-11-30,,1,,4,2,,8,,,,,,,,2,,
+Bonneville,2025-12-01,,,,16,10,,4,2,,,,,,,-1,,
+Bonneville,2025-12-02,,-2,,11,6,,1,,,,,,,,,,
+Bonneville,2025-12-03,,3,1,11,4,,2,,,,,,,,,,
+Bonneville,2025-12-04,,3,-1,8,4,,6,,,,,,,,,,
+Bonneville,2025-12-05,,5,,7,4,,7,,,,,,,,,,
+Bonneville,2025-12-06,,11,2,11,3,,31,4,,-2,,-2,,,,,
+Bonneville,2025-12-07,,2,,-1,1,,9,-1,,,,,,,1,,
+Bonneville,2025-12-08,,,,12,4,,7,,,,,,,,,,
+Bonneville,2025-12-09,,2,1,9,3,,2,,,,,,,,,,
+Bonneville,2025-12-10,,1,,17,7,,-4,,,,,,,,,,
+Bonneville,2025-12-11,,1,,-1,2,,3,,,,,,,,,,
+Bonneville,2025-12-12,,,,21,14,,-1,,,,,,,,,,
+Bonneville,2025-12-13,,-1,,45,25,,1,,,,,,,,,,
+Bonneville,2025-12-14,,,,44,25,,2,-1,,,,,,,,,
+Bonneville,2025-12-15,,,-1,30,13,,-2,,,,,,,,1,,
+Bonneville,2025-12-16,,-1,,26,13,,-1,,,,,,,,,,
+Bonneville,2025-12-17,,1,,44,17,,,,,,,,,,,,
+Bonneville,2025-12-18,,,,22,9,,,,,,,,,,,,
+Bonneville,2025-12-19,,,,9,1,,,,,,,,,,,,
+Notes:
+Columbia River DART
+2025 Adult Passage Daily Counts at Bonneville
+2025-11-05 to 2025-12-19
+Generated 19 Dec 2026 18:27:25 PST. DART Adult Passage Daily Counts www.cbr.washington.edu/dart/query/adult_daily.
+Data Courtesy of U.S. Army Corps of Engineers.
+USACE Data Disclaimer: These data are furnished with the understanding that the U.S. Army Corps of Engineers makes no warranties concerning the accuracy; reliability; or suitability of this data for any particular purpose.
+USACE Dams Video and Live Counting: From November through March; video tape fish counting occurs at US Army Corps of Engineers dams with fish ladders on the Columbia and Snake Rivers. Fish counting by video tape takes at least a few days to process: the fish counters have to make; collect; and read the tapes; and then submit their fish counts. DART retrieves and posts the data as soon as it is made available. On April 1; live fish counting resumes at all 8 Columbia River and Snake River Corps dams with fish ladders: from April through October each year for 16 hours each day; fish counters working at each fish ladder look directly into the fish ladders to count the fish passing by.
+Temperature (TempC) is reported in degrees Celsius. Source of temperature  data varies by project. At most projects; it is scrollcase or water quality temperature data. At Wells; it is the Fishway Attraction Flow temperature which is pumped from tailrace.
+Steelhead Counts: The Steelhead parameter includes both hatchery and wild counts. Prior to 1995 wild steelhead data was not published on a daily basis. The Steelhead-Wild parameter is a subset of the total steelhead and may include unmarked hatchery fish.
+Chinook Run Dates: Chinook runs (referring to the season when adults migrate upstream) are based on run schedules by project as reported by the U.S. Army Corps of Engineers; Yakima Klickitat Fisheries Project and Oregon Department of Fish and Wildlife.
+Lamprey Counts: Historically; DART has only offered daytime counts (fish counting hours 1-16) which were identified as Lamprey but not specified as daytime counts. As of 2025-11-14; where available; DART offers up to three mutually exclusive lamprey counts: daytime fishway ladder counts (hours 1-16); nighttime fishway ladder counts (hours 17-24); and LPS (24 hour count in Lamprey Passage Systems).
+'Lamprey are particularly difficult to count in conventional fishways designed to pass and enumerate Pacific Salmon (Oncorhynchus spp.). Lamprey move back and forth in the count station window; spending long periods of time in one place and are more likely to pass at night than salmonids. Further; lamprey use a variety of routes to pass over a dam including the navigation locks; the auxiliary water supply; and specific lamprey passage structures. Due to these life history traits; a variety of passage design improvements (e.g.; lamprey-specific passage structures; Washington Shore ladder redesign; Bradford Island lamprey orifices; serpentine weir rest boxes) and enumeration techniques (e.g.; lamprey optical counters) have and continue to be developed and implemented to improve lamprey passage and enumeration at dams operated and maintained by the U.S. Army Corps of Engineers. In light of the constraints to lamprey passage and enumeration due to their life history; and recognizing the changes that have occurred in the last two decades to improve both measures; it is perhaps most accurate to view the lamprey counts from 2015 as an approximation of passage for the species.' (R. Wertheimer; USACE; personal communication; January 30; 2026)
+"DART Data Citation. Columbia River DART, Columbia Basin Research, University of Washington. (2026). Adult Passage Daily Counts. Available from https://www.cbr.washington.edu/dart/query/adult_daily."

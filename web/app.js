@@ -670,6 +670,96 @@ function depthTap(ev) {
 }
 window.addEventListener("resize", () => { if (DEPTH && DEPTH.times) drawDepth(); });
 
+// ---------- Fish card (sources: fish_buoy10_odfw, fish_bonneville_dart) ---------
+
+/* Weekly Buoy 10 bars: catch per angler trip, Chinook (bottom) + coho (top), with trips as a faint line. */
+function b10WeekChart(weeks) {
+  if (!weeks || !weeks.length) return "";
+  const W = 340, H = 130, PAD_L = 26, PAD_B = 18, PAD_T = 8;
+  const rate = w => ({ c: w.chinook_kept / Math.max(1, w.trips), o: w.coho_kept / Math.max(1, w.trips) });
+  const maxR = Math.max(0.5, ...weeks.map(w => rate(w).c + rate(w).o));
+  const maxT = Math.max(1, ...weeks.map(w => w.trips));
+  const bw = (W - PAD_L) / weeks.length;
+  const y = v => PAD_T + (1 - v / maxR) * (H - PAD_T - PAD_B);
+  let bars = "", trips = "", labels = "";
+  weeks.forEach((w, i) => {
+    const r = rate(w), x = PAD_L + i * bw + bw * 0.15, bwid = bw * 0.7;
+    bars += `<rect x="${x}" y="${y(r.c)}" width="${bwid}" height="${y(0) - y(r.c)}" fill="#e57373"/>` +
+            `<rect x="${x}" y="${y(r.c + r.o)}" width="${bwid}" height="${y(r.c) - y(r.c + r.o)}" fill="#64b5f6"/>`;
+    const ty = PAD_T + (1 - w.trips / maxT) * (H - PAD_T - PAD_B);
+    trips += `${i ? "L" : "M"}${(x + bwid / 2).toFixed(1)},${ty.toFixed(1)}`;
+    if (i % 2 === 0) labels += `<text x="${x + bwid / 2}" y="${H - 4}" fill="#8aa1b1" font-size="9" text-anchor="middle">${new Date(w.start + "T12:00:00Z").toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}</text>`;
+  });
+  let grid = "";
+  for (let v = 0; v <= maxR + 1e-9; v += 0.25) {
+    grid += `<line x1="${PAD_L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#1f3343"/><text x="${PAD_L - 3}" y="${y(v) + 3}" fill="#8aa1b1" font-size="9" text-anchor="end">${v.toFixed(2)}</text>`;
+  }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Buoy 10 weekly catch per angler">${grid}${bars}
+    <path d="${trips}" fill="none" stroke="#e8f0f5" stroke-width="1" opacity="0.45" stroke-dasharray="3 2"/>${labels}</svg>
+    <div class="legend"><span><i style="background:#e57373"></i>Chinook/angler</span><span><i style="background:#64b5f6"></i>coho/angler</span>
+      <span class="muted">- - angler trips (relative)</span></div>`;
+}
+
+/* Bonneville daily counts: Chinook (adults), coho, steelhead lines. */
+function bonChart(days) {
+  if (!days || days.length < 2) return "";
+  const W = 340, H = 110, PAD_L = 34, PAD_B = 18, PAD_T = 6;
+  const series = [["chinook", "#e57373"], ["coho", "#64b5f6"], ["steelhead", "#81c784"]];
+  const maxV = Math.max(10, ...days.flatMap(d => series.map(([k]) => d[k] || 0)));
+  const x = i => PAD_L + i / (days.length - 1) * (W - PAD_L);
+  const y = v => PAD_T + (1 - v / maxV) * (H - PAD_T - PAD_B);
+  const paths = series.map(([k, col]) => `<path d="${days.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d[k] || 0).toFixed(1)}`).join("")}" fill="none" stroke="${col}" stroke-width="1.8"/>`).join("");
+  const labels = [0, Math.floor(days.length / 2), days.length - 1].map((i, j) =>
+    `<text x="${x(i)}" y="${H - 4}" fill="#8aa1b1" font-size="9" text-anchor="${["start", "middle", "end"][j]}">${new Date(days[i].date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</text>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bonneville daily counts">
+    <line x1="${PAD_L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#1f3343"/>
+    <text x="${PAD_L - 3}" y="${y(maxV) + 6}" fill="#8aa1b1" font-size="9" text-anchor="end">${Math.round(maxV)}</text>${paths}${labels}</svg>
+    <div class="legend"><span><i style="background:#e57373"></i>Chinook</span><span><i style="background:#64b5f6"></i>coho</span><span><i style="background:#81c784"></i>steelhead</span></div>`;
+}
+
+function renderFish(b10, bon) {
+  const body = document.querySelector("#card-fish .card-body");
+  let html = `<div class="sub">Buoy 10 · Oregon catch estimates</div>`;
+  if (b10 && b10.data) {
+    const S = b10.data.season;
+    html += `${statusBanner(b10)}
+      <div class="small"><b>${S.year}</b> · ${esc(S.status)} · ${new Date(S.first_day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${new Date(S.last_day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
+      <div class="fishstats">
+        <div><b>${S.trips.toLocaleString()}</b><span>angler trips</span></div>
+        <div><b>${S.chinook_kept.toLocaleString()}</b><span>Chinook kept</span></div>
+        <div><b>${S.coho_kept.toLocaleString()}</b><span>coho kept</span></div>
+        <div><b>${S.per_angler}</b><span>fish / angler</span></div></div>
+      ${b10WeekChart(b10.data.weeks)}`;
+    if (S.status === "in season") {
+      const last = b10.data.days.filter(d => d.trips > 0).slice(-5).reverse();
+      html += `<table class="events">${last.map(d => `<tr><td>${new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" })}</td>
+        <td class="r">${d.trips} trips</td><td class="r">${d.chinook_kept} Ch</td><td class="r">${d.coho_kept} Co</td><td class="r">${d.total_per_angler}/angler</td></tr>`).join("")}</table>`;
+    }
+    html += `<p class="muted small">ODFW's daily estimates for the Oregon side, fishery-wide (no location detail). Washington's numbers
+      aren't included: WDFW's site doesn't allow automated access. <a href="${esc(b10.data.source_url)}" style="color:var(--accent)">ODFW report (PDF)</a></p>`;
+  } else {
+    html += statusBanner(b10) || `<div class="banner error">Unavailable: no ODFW Buoy 10 data</div>`;
+  }
+
+  html += `<div class="sub">Bonneville Dam counts · last ${bon && bon.data ? bon.data.days.length : 45} days</div>`;
+  if (bon && bon.data) {
+    const C = bon.data.compare;
+    const cmp = (label, c) => {
+      const diff = c.last_year ? Math.round(100 * (c.this_year - c.last_year) / c.last_year) : null;
+      return `<div><b>${c.this_year.toLocaleString()}</b><span>${label}${diff == null ? "" : ` · <span class="${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : ""}${diff}%</span>`}</span></div>`;
+    };
+    html += `${statusBanner(bon)}
+      <div class="fishstats">${cmp("Chinook", C.chinook)}${cmp("jacks", C.chinook_jack)}${cmp("coho", C.coho)}${cmp("steelhead", C.steelhead)}</div>
+      ${bonChart(bon.data.days)}
+      <p class="muted small">Totals over the same ${bon.data.compare_window_days} days; % vs the same dates last year. Newest count
+        ${new Date(bon.data.newest_date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}.
+        Nov–Mar counts come from video and post a few days late. Bonneville is ~140 river miles up, so fish pass the mouth days to weeks earlier.</p>`;
+  } else {
+    html += statusBanner(bon) || `<div class="banner error">Unavailable: no Bonneville counts</div>`;
+  }
+  body.innerHTML = html;
+}
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -804,10 +894,10 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, status] = await Promise.all([
+  const [wind, windfc, uscg, barfc, buoys, currents, b10, bonfish, tides, cape, hammond, pw, bon, status] = await Promise.all([
     loadJson("wind_live"), loadJson("wind_forecast_nws"),
     loadJson("bar_status_uscg"), loadJson("bar_forecast_nws"), loadJson("waves_buoys"),
-    loadJson("currents_sscofs"),
+    loadJson("currents_sscofs"), loadJson("fish_buoy10_odfw"), loadJson("fish_bonneville_dart"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
@@ -816,6 +906,7 @@ async function refresh() {
   renderBar(uscg, barfc, buoys);
   renderCurrents(currents);
   renderDepth(cape, tides);                 // tide-adjusted depth uses the two live tide gauges
+  renderFish(b10, bonfish);
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

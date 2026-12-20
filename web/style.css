@@ -108,3 +108,10 @@ pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); backgr
 .depthctl { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.9rem; }
 .depthctl input[type=number] { width: 4.5em; background: #0f1c27; color: var(--text); border: 1px solid #1f3343;
                                border-radius: 6px; padding: 4px 6px; font-size: 0.95rem; }
+
+/* Fish card */
+.fishstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; text-align: center; }
+.fishstats div { background: #0f1c27; border-radius: 8px; padding: 6px 2px; }
+.fishstats b { display: block; font-size: 1.15rem; }
+.fishstats span { font-size: 0.72rem; color: var(--muted); }
+.up { color: var(--ok); font-weight: 600; } .down { color: var(--stale); font-weight: 600; }

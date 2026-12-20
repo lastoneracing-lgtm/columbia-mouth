@@ -10,6 +10,8 @@ from pipeline.sources import (
     bar_forecast_nws,
     bar_status_uscg,
     currents_sscofs,
+    fish_bonneville_dart,
+    fish_buoy10_odfw,
     flow_bonneville,
     flow_port_westward,
     tides_astoria,
@@ -34,4 +36,6 @@ SOURCES = [
     bar_forecast_nws,
     waves_buoys,
     currents_sscofs,
+    fish_buoy10_odfw,
+    fish_bonneville_dart,
 ]

@@ -5,3 +5,4 @@ h5py>=3.10
 fsspec>=2024.2
 aiohttp>=3.9
 pillow>=10.0
+pdfplumber>=0.11
