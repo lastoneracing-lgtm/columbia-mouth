@@ -347,6 +347,169 @@ function renderBar(uscg, fc, buoys) {
   body.innerHTML = html;
 }
 
+// ---------- Currents map (source: currents_sscofs) ------------------------------
+// Draws the model grid on a <canvas>: each water cell colored red (ebb, flowing out)
+// or blue (flood, flowing in), stronger color = faster. Arrows show direction. A yellow
+// line marks where neighboring cells disagree (ebb next to flood): the reversal line.
+// A slider steps through the forecast hours. No map library or tiles: the model's
+// water cells themselves draw the shape of the river.
+
+const KT_PER_CMS = 1 / 51.444;      // 1 knot = 51.444 cm/s
+const LANDMARKS = [                  // [name, lat, lon] for orientation labels
+  ["Cape D", 46.281, -124.046], ["Clatsop Spit", 46.226, -124.013], ["Hammond", 46.2017, -123.945],
+  ["Megler Br", 46.217, -123.863], ["Astoria", 46.207, -123.768], ["Chinook", 46.270, -123.945],
+];
+let CUR = null;                      // current data + UI state, kept between redraws
+
+function renderCurrents(env) {
+  const body = document.querySelector("#card-currents .card-body");
+  if (!env || !env.data) {
+    body.innerHTML = statusBanner(env) || `<div class="banner error">Unavailable: no current data yet</div>`;
+    return;
+  }
+  const d = env.data;
+  // Keep the user's chosen hour across auto-refreshes if it's still the same model run.
+  const keepFrame = CUR && CUR.d.cycle === d.cycle ? CUR.frame : null;
+  // Precompute per cell: unit "seaward" vector (from compass bearing) for ebb/flood sign.
+  const sea = d.cells.seaward_deg.map(a => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)]);
+  // Lookup grid → cell index, to find neighbors for the reversal line.
+  const lookup = new Int32Array(d.grid.nx * d.grid.ny).fill(-1);
+  d.cells.ix.forEach((ix, k) => { lookup[d.cells.iy[k] * d.grid.nx + ix] = k; });
+  // Default hour: the frame closest to now.
+  const now = Date.now();
+  let nearest = 0;
+  d.frames.forEach((f, k) => { if (Math.abs(new Date(f.t) - now) < Math.abs(new Date(d.frames[nearest].t) - now)) nearest = k; });
+  CUR = { d, sea, lookup, frame: keepFrame ?? nearest, nowFrame: nearest, playing: null };
+
+  body.innerHTML = `
+    ${statusBanner(env)}
+    <canvas class="curmap" id="curmap"></canvas>
+    <div class="curtime" id="curtime"></div>
+    <div class="curctl">
+      <button id="curnow">Now</button>
+      <input type="range" id="curslider" min="0" max="${d.frames.length - 1}" step="1" value="${CUR.frame}">
+      <button id="curplay">▶</button>
+    </div>
+    <div class="legend"><span><i style="background:#e53935"></i>ebb (out)</span>
+      <span><i style="background:#1e88e5"></i>flood (in)</span>
+      <span><i style="background:#ffd54f"></i>reversal line</span></div>
+    <div class="small" id="curinfo" style="margin-top:6px">Tap the map for speed at a spot.</div>
+    <p class="muted small">Surface current from NOAA's SSCOFS model, run ${fmtDayTime(d.cycle)}, averaged into
+      ${d.grid.cell_m} m squares. It's a model, so check it against what you see. The fresh river water on top keeps ebbing
+      longer than the water below.</p>`;
+
+  const canvas = document.getElementById("curmap");
+  const slider = document.getElementById("curslider");
+  slider.addEventListener("input", () => { CUR.frame = Number(slider.value); drawCurrents(); });
+  document.getElementById("curnow").addEventListener("click", () => { CUR.frame = CUR.nowFrame; slider.value = CUR.frame; drawCurrents(); });
+  document.getElementById("curplay").addEventListener("click", e => {
+    if (CUR.playing) { clearInterval(CUR.playing); CUR.playing = null; e.target.textContent = "▶"; return; }
+    e.target.textContent = "❚❚";
+    CUR.playing = setInterval(() => { CUR.frame = (CUR.frame + 1) % d.frames.length; slider.value = CUR.frame; drawCurrents(); }, 700);
+  });
+  canvas.addEventListener("click", ev => currentsTap(ev, canvas));
+  drawCurrents();
+}
+
+/* Signed along-channel speed in knots for cell k in frame f: + ebb, − flood. */
+function alongKt(f, k) {
+  const u = f.u[k], v = f.v[k];
+  if (u == null || v == null) return null;
+  return (u * CUR.sea[k][0] + v * CUR.sea[k][1]) * KT_PER_CMS;
+}
+
+function drawCurrents() {
+  const { d } = CUR;
+  const f = d.frames[CUR.frame];
+  const canvas = document.getElementById("curmap");
+  if (!canvas) return;
+  // Size the canvas to its on-screen width, at the device's pixel density for sharp lines.
+  const cssW = canvas.clientWidth || 340, dpr = window.devicePixelRatio || 1;
+  const cell = cssW / d.grid.nx, cssH = cell * d.grid.ny;
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0b1620"; ctx.fillRect(0, 0, cssW, cssH);              // land/background
+  const X = ix => ix * cell, Y = iy => cssH - (iy + 1) * cell;              // grid row 0 = south = bottom
+
+  // 1) Cells: water base color, then ebb/flood tint by speed (full color at 3 kt).
+  d.cells.ix.forEach((ix, k) => {
+    const iy = d.cells.iy[k], a = alongKt(f, k);
+    ctx.fillStyle = "#16324a"; ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+    if (a == null) return;
+    const strength = Math.min(Math.abs(a) / 3, 1);
+    ctx.fillStyle = a >= 0 ? `rgba(229,57,53,${0.15 + 0.85 * strength})` : `rgba(30,136,229,${0.15 + 0.85 * strength})`;
+    ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+  });
+
+  // 2) Reversal line: edges between east/north neighbors with opposite flow (both ≥ 0.25 kt).
+  ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 2; ctx.beginPath();
+  d.cells.ix.forEach((ix, k) => {
+    const iy = d.cells.iy[k], a = alongKt(f, k);
+    if (a == null || Math.abs(a) < 0.25) return;             // ignore near-slack flicker
+    const east = ix + 1 < d.grid.nx ? CUR.lookup[iy * d.grid.nx + ix + 1] : -1;
+    const north = iy + 1 < d.grid.ny ? CUR.lookup[(iy + 1) * d.grid.nx + ix] : -1;
+    if (east >= 0) { const b = alongKt(f, east); if (b != null && Math.abs(b) >= 0.25 && Math.sign(a) !== Math.sign(b)) { ctx.moveTo(X(ix + 1), Y(iy)); ctx.lineTo(X(ix + 1), Y(iy) + cell); } }
+    if (north >= 0) { const b = alongKt(f, north); if (b != null && Math.abs(b) >= 0.25 && Math.sign(a) !== Math.sign(b)) { ctx.moveTo(X(ix), Y(iy)); ctx.lineTo(X(ix) + cell, Y(iy)); } }
+  });
+  ctx.stroke();
+
+  // 3) Arrows on every 3rd cell in each direction, length scaled by speed.
+  ctx.strokeStyle = "rgba(232,240,245,0.85)"; ctx.lineWidth = 1;
+  d.cells.ix.forEach((ix, k) => {
+    const iy = d.cells.iy[k];
+    if (ix % 3 || iy % 3) return;
+    const u = f.u[k], v = f.v[k];
+    if (u == null || v == null) return;
+    const kt = Math.hypot(u, v) * KT_PER_CMS;
+    if (kt < 0.2) return;
+    const len = Math.min(kt / 3, 1.3) * cell * 2.6, ang = Math.atan2(-v, u);   // screen y is down
+    const cx = X(ix) + cell / 2, cy = Y(iy) + cell / 2;
+    const ex = cx + Math.cos(ang) * len, ey = cy + Math.sin(ang) * len;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
+    ctx.lineTo(ex - Math.cos(ang - 0.5) * 3, ey - Math.sin(ang - 0.5) * 3);
+    ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(ang + 0.5) * 3, ey - Math.sin(ang + 0.5) * 3);
+    ctx.stroke();
+  });
+
+  // 4) Landmarks
+  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#e8f0f5";
+  for (const [name, lat, lon] of LANDMARKS) {
+    const px = (lon - d.grid.west) / d.grid.dlon * cell, py = cssH - (lat - d.grid.south) / d.grid.dlat * cell;
+    ctx.beginPath(); ctx.arc(px, py, 2.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillText(name, px + 4, py - 4);
+  }
+
+  // Time label + quick summary for this hour.
+  const vals = d.cells.ix.map((_, k) => alongKt(f, k)).filter(a => a != null);
+  const maxEbb = Math.max(0, ...vals), maxFlood = Math.max(0, ...vals.map(a => -a));
+  const pctEbb = Math.round(100 * vals.filter(a => a > 0.1).length / Math.max(1, vals.filter(a => Math.abs(a) > 0.1).length));
+  const rel = CUR.frame === CUR.nowFrame ? " (now)" : "";
+  document.getElementById("curtime").textContent =
+    `${fmtDayTime(f.t)}${rel} · max ebb ${maxEbb.toFixed(1)} kt · max flood ${maxFlood.toFixed(1)} kt · ${pctEbb}% of moving water ebbing`;
+}
+
+/* Tap readout: speed, direction, ebb/flood and model depth at the tapped cell. */
+function currentsTap(ev, canvas) {
+  const { d } = CUR;
+  const rect = canvas.getBoundingClientRect();
+  const cell = rect.width / d.grid.nx;
+  const ix = Math.floor((ev.clientX - rect.left) / cell);
+  const iy = d.grid.ny - 1 - Math.floor((ev.clientY - rect.top) / cell);
+  const k = (ix >= 0 && iy >= 0 && ix < d.grid.nx && iy < d.grid.ny) ? CUR.lookup[iy * d.grid.nx + ix] : -1;
+  const info = document.getElementById("curinfo");
+  if (k < 0) { info.textContent = "That's land (or outside the model). Tap on the water."; return; }
+  const f = d.frames[CUR.frame], u = f.u[k], v = f.v[k];
+  const kt = Math.hypot(u, v) * KT_PER_CMS;
+  const toward = (Math.atan2(u, v) * 180 / Math.PI + 360) % 360;              // compass direction flowing TOWARD
+  const a = alongKt(f, k);
+  const depthFt = d.cells.depth_m[k] != null ? Math.round(d.cells.depth_m[k] * 3.28084) : null;
+  info.innerHTML = `<b>${kt.toFixed(1)} kt</b> toward ${Math.round(toward)}° · ${a > 0.1 ? "ebbing" : a < -0.1 ? "flooding" : "near slack"}` +
+    (depthFt != null ? ` · model depth ~${depthFt} ft` : "");
+}
+window.addEventListener("resize", () => { if (CUR) drawCurrents(); });
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -481,15 +644,17 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, windfc, uscg, barfc, buoys, tides, cape, hammond, pw, bon, status] = await Promise.all([
+  const [wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, status] = await Promise.all([
     loadJson("wind_live"), loadJson("wind_forecast_nws"),
     loadJson("bar_status_uscg"), loadJson("bar_forecast_nws"), loadJson("waves_buoys"),
+    loadJson("currents_sscofs"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
   renderWind(wind);
   renderWindForecast(windfc, wind);
   renderBar(uscg, barfc, buoys);
+  renderCurrents(currents);
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

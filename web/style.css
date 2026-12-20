@@ -94,3 +94,12 @@ details summary { color: var(--muted); font-size: 0.85rem; margin-top: 6px; curs
 .buoys .b .big { font-size: 1.8rem; }
 pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); background: #0f1c27; padding: 8px; border-radius: 6px; }
 .brk { color: var(--stale); font-weight: 600; }
+
+/* Currents map */
+.curmap { width: 100%; display: block; border-radius: 8px; background: #0b1620; touch-action: manipulation; }
+.curctl { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.curctl input[type=range] { flex: 1; }
+.curctl button { background: #1f3343; color: var(--text); border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.9rem; }
+.curtime { font-weight: 600; margin-top: 6px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; }

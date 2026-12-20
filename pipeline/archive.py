@@ -35,6 +35,12 @@ from pipeline.sources import SOURCES
 ARCHIVE_DIR = config.REPO_ROOT / "archive"
 
 
+def skipped_source_ids() -> set[str]:
+    """Sources that opt OUT of archiving entirely (ARCHIVE_DAILY = False), e.g. big model
+    output that the provider already archives (currents_sscofs)."""
+    return {m.SOURCE_ID for m in SOURCES if getattr(m, "ARCHIVE_DAILY", True) is False}
+
+
 def forecast_source_ids() -> set[str]:
     """IDs of sources that opt in to the extra forecast snapshots."""
     return {m.SOURCE_ID for m in SOURCES if getattr(m, "ARCHIVE_INTRADAY", False)}
@@ -47,8 +53,11 @@ def snapshot(now: datetime | None = None, forecasts_only: bool = False) -> list[
     day_dir = ARCHIVE_DIR / now.strftime("%Y/%m/%d")       # UTC date folders
     day_dir.mkdir(parents=True, exist_ok=True)
     wanted = forecast_source_ids() if forecasts_only else None
+    skipped = skipped_source_ids()
     written = []
     for src in sorted(config.OUTPUT_DIR.glob("*.json")):
+        if src.stem in skipped:
+            continue                                        # provider archives it; see the source module
         if wanted is not None and src.stem not in wanted:
             continue                                        # not a forecast source
         suffix = now.strftime("_%H%MZ") if forecasts_only else ""   # e.g. wind_forecast_nws_0717Z

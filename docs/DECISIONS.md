@@ -82,3 +82,16 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **`pipeline/core/units.py`** added for shared conversions. Stage 2 wind modules keep their own
   `cardinal()` copy (working code left alone).
 - **Card order:** wind, wind forecast, bar & ocean, tides, flow. That's the order of go/no-go importance.
+
+## 2026-12-19: Stage 4 (currents map)
+- **NOAA SSCOFS from AWS, read by byte range** (fsspec + h5py) instead of downloading 210 MB files
+  or using THREDDS/OPeNDAP. It's fast (~35 s per run), needs no key, and the files are uncompressed so partial reads are efficient.
+- **Regrid to 300 m squares** for the phone (~4,250 water squares × 37 hours ≈ 370 KB gzipped). Hole-filling
+  from the nearest model cell for open water offshore.
+- **Ebb/flood by per-cell principal axis** oriented to the residual surface flow. Simple and robust. Offshore
+  cells' "seaward" is less meaningful. Revisit if Chris finds the coloring misleading out there.
+- **Drawn on a plain canvas, no map library or tiles.** The model's water squares themselves show the river's
+  shape, there are no external dependencies, and it works the same offline from cache. Landmarks are labeled.
+- **Reuse the published file when the run hasn't changed**, so NOAA is only read every ~6 h.
+- **Not archived** (NOAA keeps every run). Avoids ~500 MB/year of repo growth.
+- Surface layer only for now. Depth-averaged or near-bottom current could be added if it's useful for fishing.

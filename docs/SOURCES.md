@@ -275,3 +275,40 @@ and limits. Quirks and request details below apply to all three.
   "series": [{"t", "wave_ft"}]}]}`
 - **Fixtures:** `ndbc_46243.{txt,spec}`, `ndbc_46029.{txt,spec}` (real, first 150 lines, 2026-12-20 01:23 UTC).
 - **Not done yet:** a Scripps CDIP or OSU forecast for waves on the bar that accounts for currents. Look for a public feed later.
+
+---
+
+## `currents_sscofs`: NOAA SSCOFS model, surface currents + water level, Buoy 10 to Tongue Point
+- **Module:** `pipeline/sources/currents_sscofs.py`. Not archived by us (`ARCHIVE_DAILY = False`, see below).
+- **Model:** NOAA Salish Sea & Columbia River Operational Forecast System (FVCOM 4.4.7, unstructured
+  triangles). It replaced CREOFS on 2024-09-16. Cycles 03/09/15/21 UTC, 72 h forecast. ~94 m cells in our box.
+- **Upstream:** AWS Open Data, no key:
+  `https://noaa-nos-ofs-pds.s3.amazonaws.com/sscofs/netcdf/YYYY/MM/DD/sscofs.tCCz.YYYYMMDD.fields.fHHH.nc`
+  (~210 MB each, one per forecast hour). Also `.nNNN` nowcasts, `regulargrid` (1.7 GB), and `stations`.
+- **How we read it:** list the day's keys (S3 `list-type=2`), pick the newest cycle whose f000–f036 all
+  exist, then open files over HTTP with `fsspec` + `h5py` and read **byte ranges only**:
+  - grid from f000: `lonc/latc` (433,410 element centers), `lon/lat` (239,734 nodes), `h` depth. Longitudes are 0–360 (subtract 360).
+  - per hour: `u[0, 0, idx]`, `v[0, 0, idx]` (time 0, sigma layer 0 = **surface**, m/s), `zeta[0, idx]` (m), `time` (s since 2018-01-01).
+  - Variables are uncompressed. u/v chunks are (1, 4, 144470), so each read pulls ~2–5 MB. A full run is ~35 s.
+- **Reuse:** if the published file's `cycle` equals the newest cycle, it's republished without reading NOAA.
+- **Processing:** model elements in BOX (W −124.12, E −123.72, S 46.15, N 46.32) are averaged into
+  300 m squares. Empty squares are filled from the nearest model cell when it's within 0.75× that cell's
+  own spacing + 100 m (fills offshore, doesn't spill onto land). Per square, "seaward" axis = principal
+  axis of hourly u/v, oriented toward the mean (residual) surface flow, or west if that's weak.
+  The app colors along-axis speed: + ebb (red), − flood (blue). The reversal line is drawn between neighbors of
+  opposite sign (both ≥ 0.25 kt).
+- **Output `data` (schema_version 1):**
+  ```json
+  {"model", "cycle": "...Z",
+   "grid": {"west", "south", "dlon", "dlat", "nx", "ny", "cell_m"},
+   "cells": {"ix": [...], "iy": [...], "depth_m": [...], "seaward_deg": [...]},   // water squares only
+   "units": {"u": "cm/s east", "v": "cm/s north", "z": "cm, model datum"},
+   "frames": [{"t": "...Z", "u": [int...], "v": [int...], "z": [int...]}, ...]}   // f000..f036
+  ```
+  ~1.6 MB JSON (~370 KB gzipped, which is how GitHub Pages serves it).
+- **Fixture:** `tests/fixtures/sscofs_box_subset.npz`, real output (cycle 2026-12-19 21Z), every 4th
+  element/node in the box, hours 0/3/6. Rebuild: `python -m tools.make_sscofs_fixture`.
+- **Not archived** by us: NOAA keeps every run on the same S3 bucket (2024 onward). Re-read a past run
+  by pointing `find_latest_cycle`'s output at that date.
+- **Caveats:** model guidance, surface layer only (the fresh plume ebbs longer at the surface). zeta is
+  relative to the model datum, not MLLW. Convert before using it for depth (Stage 5).
