@@ -216,3 +216,62 @@ and limits. Quirks and request details below apply to all three.
   **trimmed** to `updateTime`, `validTimes`, `windSpeed`, `windGust`, `windDirection` (full files ~200 KB).
 - **App:** the forecast card compares the current-hour forecast with the paired live station
   ("X kt windier than forecast"). This is the first step toward measuring river-vs-forecast bias.
+
+---
+
+## `bar_status_uscg`: Coast Guard bar observation & restrictions (Columbia River Bar)
+- **Module:** `pipeline/sources/bar_status_uscg.py`
+- **Upstream:** `https://www.weather.gov/source/pqr/barcams/AllBars.xml` (NWS Portland's copy of
+  Coast Guard reports for every OR/WA bar; the barcams page reads this file with JavaScript).
+  Our bar is the `<barstatus>` with `<name>Cape Disappointment</name>`.
+- **Fields:** `time` (local Pacific, `MM/DD/YYYY HH:MM:SS`), `status` (`Restricted` / `No Restrictions`),
+  `restrictions` (`Recreational:<text> / Uninspected Passenger Vessels:<text>`), `conditions` (free text).
+- **Cadence:** every few hours, or when conditions or restrictions change.
+- **Area parsing** (best effort, original text always kept): regex for MAIN CHANNEL, MIDDLE GROUNDS,
+  PEACOCK SPIT, CLATSOP SPIT, BUOY 10, JETTY A + "N-M FEET" / "N TO M FT" + "WITH BREAKS". If a
+  watchstander writes something new, add a case to `test_uscg_area_variants`.
+- **Rolling history:** each run reads the previously published file and appends new reports (dedupe by
+  time, keep 7 days), so the daily archive keeps every Coast Guard report. This is ground truth for
+  checking bar forecasts later.
+- **Output `data` (schema_version 1):**
+  `{"bar", "latest": {"t", "status", "restricted", "recreational", "uninspected_passenger", "conditions",
+  "areas": [{"area", "min_ft", "max_ft", "breaks"}]}, "history": [{"t", "status", "restricted", "conditions", "areas"}]}`
+- **Fixture:** `tests/fixtures/uscg_allbars.xml` (real, 2026-12-20 01:23 UTC).
+
+---
+
+## `bar_forecast_nws`: NWS Columbia River Bar forecast (PZZ210) + active warnings
+- **Module:** `pipeline/sources/bar_forecast_nws.py`. `ARCHIVE_INTRADAY = True` (forecast).
+- **Upstream (api.weather.gov):**
+  1. `/products/types/CWF/locations/PQR`: list of Coastal Waters Forecasts. Take the newest `@id`.
+  2. `/products/{id}`: `productText`. Cut the block from `PZZ210-` to the next `$$`.
+  3. `/alerts/active/zone/PZZ210`: Small Craft Advisory, Gale, Hazardous Seas, etc.
+- **Text format parsed:** headlines `...X...`, then `.GENERAL SEAS...`, `.FIRST EBB...`, `.SECOND EBB...`,
+  `.THIRD EBB...`. Ebb lines: `[Very strong|Strong] ebb current of K kt at HMM AM|PM Weekday. Seas N to M ft.`
+  The time is resolved to the first matching weekday on or after the issuance date (local Pacific).
+  If NWS changes wording, the full `raw_text` is still published, and the tests show what failed.
+- **Output `data` (schema_version 1):**
+  `{"zone", "issued", "headlines": [..], "general_seas": {"text", "min_ft", "max_ft"},
+  "ebbs": [{"label", "t", "current_kt", "strength", "seas_min_ft", "seas_max_ft", "text"}],
+  "alerts": [{"event", "severity", "onset", "ends", "what"}], "raw_text"}`
+- **Fixtures:** `nws_cwf_list.json` (trimmed to 3 entries), `nws_cwf_product.json`, `nws_alerts_pzz210.json`
+  (real, 2026-12-20 01:23 UTC).
+
+---
+
+## `waves_buoys`: NDBC realtime files for 46243 (Clatsop Spit) and 46029 (20 nm offshore)
+- **Module:** `pipeline/sources/waves_buoys.py`
+- **Upstream:** `https://www.ndbc.noaa.gov/data/realtime2/<id>.txt` (standard) and `<id>.spec` (spectral summary).
+- **Format:** whitespace columns, header line starting `#`, units line, then rows **newest first**.
+  `MM` = missing. Standard: WVHT (m), DPD/APD (s), MWD (deg), WSPD/GST (m/s), WDIR, WTMP (°C).
+  Spectral: SwH/SwP/SwD (swell), WWH/WWP/WWD (wind waves), STEEPNESS (SWELL/AVERAGE/STEEP/VERY_STEEP).
+- **Quirks:** 46243 (Scripps CDIP) has no wind. 46029 alternates wind-only rows (every 10 min) and wave
+  rows, so each field is taken from the newest row that has it.
+- **Converted to** feet, knots, °F. Series: last 24 h of wave height.
+- **Output `data` (schema_version 1):**
+  `{"units", "buoys": [{"id", "name", "lat", "lon", "note", "stale",
+  "latest": {"t", "wave_ft", "dom_period_s", "avg_period_s", "wave_dir_deg", "wave_dir_from", "wind_kt", "gust_kt", "wind_dir_from", "water_temp_f"},
+  "spectral": {"t", "swell_ft", "swell_period_s", "swell_dir_from", "windwave_ft", "windwave_period_s", "windwave_dir_from", "steepness"},
+  "series": [{"t", "wave_ft"}]}]}`
+- **Fixtures:** `ndbc_46243.{txt,spec}`, `ndbc_46029.{txt,spec}` (real, first 150 lines, 2026-12-20 01:23 UTC).
+- **Not done yet:** a Scripps CDIP or OSU forecast for waves on the bar that accounts for currents. Look for a public feed later.

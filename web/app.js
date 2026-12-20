@@ -275,6 +275,78 @@ function renderWindForecast(env, live) {
       ${ago(pts[0].updated)}. The "windier than forecast" numbers will show how much to add to the forecast on this water.</p>`;
 }
 
+// ---------- Bar & ocean card (sources: bar_status_uscg, bar_forecast_nws, waves_buoys) --
+// Three independent sources in one card. Each section handles its own missing data.
+
+function renderBar(uscg, fc, buoys) {
+  const body = document.querySelector("#card-bar .card-body");
+  let html = "";
+
+  // --- 1. Coast Guard observation + restriction (what it actually looks like) ---
+  html += `<div class="sub">Coast Guard report</div>`;
+  if (uscg && uscg.data) {
+    const L = uscg.data.latest;
+    const restr = L.recreational && L.recreational === L.uninspected_passenger
+      ? L.recreational : [L.recreational && `Recreational: ${L.recreational}`, L.uninspected_passenger && `Uninspected passenger: ${L.uninspected_passenger}`].filter(Boolean).join(" · ");
+    const areas = L.areas.map(a =>
+      `<tr><td>${esc(a.area)}</td><td class="r">${a.min_ft}–${a.max_ft} ft</td><td class="r">${a.breaks ? '<span class="brk">breaks</span>' : ""}</td></tr>`).join("");
+    html += `${statusBanner(uscg)}
+      <span class="pill ${L.restricted ? "bad" : "good"}">${L.restricted ? "RESTRICTED" : "No restrictions"}</span>
+      ${restr ? `<div class="small" style="margin-top:6px">${esc(restr)}</div>` : ""}
+      ${areas ? `<table class="events">${areas}</table>` : ""}
+      <div class="muted small" style="margin-top:4px">${esc(L.conditions)}</div>
+      <div class="muted small">Observed ${fmtDayTime(L.t)} (${ago(L.t)})</div>`;
+  } else {
+    html += statusBanner(uscg) || `<div class="banner error">Unavailable: no Coast Guard report</div>`;
+  }
+
+  // --- 2. NWS bar forecast: warnings, general seas, seas on each ebb ---
+  html += `<div class="sub">NWS bar forecast</div>`;
+  if (fc && fc.data) {
+    const d = fc.data;
+    const alerts = d.alerts.map(a =>
+      `<div class="alert"><b>${esc(a.event)}</b>${a.ends ? ` until ${fmtDayTime(a.ends)}` : ""}${a.onset && new Date(a.onset) > Date.now() ? ` (starts ${fmtDayTime(a.onset)})` : ""}</div>`).join("");
+    const ebbs = d.ebbs.map(e => {
+      const cls = e.strength === "very strong" ? "vstrong" : e.strength === "strong" ? "strong" : "";
+      const seas = e.seas_min_ft == null ? "" : e.seas_min_ft === e.seas_max_ft ? `${e.seas_min_ft} ft` : `${e.seas_min_ft}–${e.seas_max_ft} ft`;
+      return `<div class="ebb"><span>${e.t ? fmtDayTime(e.t) : esc(e.label)}</span>
+        <span class="${cls}">${e.strength ? e.strength + " " : ""}ebb ${e.current_kt ?? "?"} kt</span>
+        <span>seas <b>${seas}</b></span></div>`;
+    }).join("");
+    html += `${statusBanner(fc)}${alerts}
+      <div class="small">General seas: <b>${esc(d.general_seas.text)}</b></div>
+      <div class="muted small" style="margin-top:6px">Max-ebb times (ebb current against swell steepens the bar):</div>
+      ${ebbs}
+      <details><summary>Full NWS wording (issued ${fmtDayTime(d.issued)})</summary><pre class="raw">${esc(d.raw_text)}</pre></details>`;
+  } else {
+    html += statusBanner(fc) || `<div class="banner error">Unavailable: no bar forecast</div>`;
+  }
+
+  // --- 3. Wave buoys: swell vs wind chop ---
+  html += `<div class="sub">Wave buoys</div>`;
+  if (buoys && buoys.data) {
+    const cells = buoys.data.buoys.map(b => {
+      if (!b.latest) return `<div class="b"><b>${esc(b.name)}</b><div class="muted">no data</div></div>`;
+      const L = b.latest, S = b.spectral;
+      return `<div class="b" title="${esc(b.note)}">
+        <b>${esc(b.name)}</b>
+        <div><span class="big">${L.wave_ft}</span> ft @ ${L.dom_period_s ?? "?"} s ${L.wave_dir_from ?? ""}</div>
+        ${S ? `<div>Swell ${S.swell_ft} ft @ ${S.swell_period_s} s ${S.swell_dir_from ?? ""}</div>
+               <div>Chop ${S.windwave_ft ?? "?"} ft @ ${S.windwave_period_s ?? "?"} s</div>
+               ${S.steepness ? `<div class="muted">Steepness: ${S.steepness.replace("_", " ").toLowerCase()}</div>` : ""}` : ""}
+        ${L.wind_kt != null ? `<div>Wind ${Math.round(L.wind_kt)} kt ${L.wind_dir_from ?? ""}</div>` : ""}
+        ${L.water_temp_f != null ? `<div class="muted">Water ${L.water_temp_f}°F</div>` : ""}
+        <div class="muted small">${ago(L.t)}${b.stale ? " · OLD" : ""}</div></div>`;
+    }).join("");
+    html += `${statusBanner(buoys)}<div class="buoys">${cells}</div>
+      <p class="muted small">Buoys measure open-water waves. They don't show the extra steepening the ebb causes on the bar,
+        so compare them with the ebb times above and the Coast Guard report.</p>`;
+  } else {
+    html += statusBanner(buoys) || `<div class="banner error">Unavailable: no buoy data</div>`;
+  }
+  body.innerHTML = html;
+}
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -409,13 +481,15 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, windfc, tides, cape, hammond, pw, bon, status] = await Promise.all([
+  const [wind, windfc, uscg, barfc, buoys, tides, cape, hammond, pw, bon, status] = await Promise.all([
     loadJson("wind_live"), loadJson("wind_forecast_nws"),
+    loadJson("bar_status_uscg"), loadJson("bar_forecast_nws"), loadJson("waves_buoys"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
   renderWind(wind);
   renderWindForecast(windfc, wind);
+  renderBar(uscg, barfc, buoys);
   renderTides(tides, "#card-tides");
   renderHammond(hammond);
   renderTides(cape, "#card-cape");

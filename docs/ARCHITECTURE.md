@@ -39,6 +39,7 @@ Why this shape:
 | `pipeline/config.py` | Site URL, output folder, shared settings |
 | `pipeline/core/http.py` | `get_json()` / `get_text()`: one place for timeouts, retries, user-agent, and **offline mode** (reads `tests/fixtures/` instead of the internet) |
 | `pipeline/core/envelope.py` | The standard wrapper every output file uses (see below) |
+| `pipeline/core/units.py` | Shared conversions (m→ft, m/s→kt, °C→°F, compass labels). Stage 3+ sources use it |
 | `pipeline/core/coops.py` | Shared NOAA CO-OPS tide-station fetch/parse used by all tide sources |
 | `pipeline/core/previous.py` | Downloads the currently published copy of a file from the live site, so a failed run can fall back to the last good data |
 | `pipeline/sources/__init__.py` | `SOURCES`: the list of active source modules. Adding a source means writing a module and adding it here |

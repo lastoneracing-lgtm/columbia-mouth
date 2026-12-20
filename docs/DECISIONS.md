@@ -70,3 +70,15 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - Forecast sources set `ARCHIVE_INTRADAY = True` and are saved every 6 h (`<id>_HHMMZ.json.gz`),
   so accuracy can be checked by lead time (6 h ahead vs 24 h ahead). Observations stay daily
   (each snapshot covers ≥24 h). Cost: a few KB per snapshot and 3 extra bot commits a day.
+
+## 2026-12-19: Stage 3 (bar & swell)
+- **Three sources, one card:** Coast Guard observations (what it IS), NWS per-ebb bar forecast (what
+  it WILL be), and buoys (open-water swell vs wind chop). Kept as separate modules, since each fails independently.
+- **Coast Guard data from NWS's AllBars.xml.** It's the machine-readable feed behind the barcams page. The
+  Coast Guard has no API of its own.
+- **Coast Guard reports accumulate** in the published file (7-day rolling history via `fetch_previous`),
+  because the feed only shows the latest report. This is a deliberate exception to "sources are
+  stateless". If the live site is unreachable at run time, the history restarts. That's acceptable.
+- **`pipeline/core/units.py`** added for shared conversions. Stage 2 wind modules keep their own
+  `cardinal()` copy (working code left alone).
+- **Card order:** wind, wind forecast, bar & ocean, tides, flow. That's the order of go/no-go importance.

@@ -8,7 +8,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **Done 2026-12-19** (live, real NOAA data) |
 | 1 | Tides & flow: Cape Disappointment live, Hammond predicted, USGS 14246900 flow + turbidity, Bonneville outflow; daily archive | **Done 2026-12-19** (all 5 sources live; archive commit verified) |
 | 2 | Wind: **2a live** via Synoptic (Cape D 82SW1, Clatsop Spit 3CLO3, Megler Br ODT76 + Astoria, Tongue Pt, KAST); **2b forecast** (NWS gridded, compare vs live) | **Done 2026-12-19** (2a live + 2b forecast, with forecast-vs-measured line) |
-| 3 | Bar & swell: NWS PZZ210 per-ebb bar forecast, CDIP 46243, NDBC 46029, Coast Guard restrictions | |
+| 3 | Bar & swell: Coast Guard report + restrictions (with history), NWS PZZ210 per-ebb forecast + warnings, buoys 46243/46029 (swell vs chop) | **Done 2026-12-19** |
 | 4 | Currents map: NOAA SSCOFS model subset Buoy 10 to Tongue Point; speed/direction contours and reversal line | |
 | 5 | Tide-adjusted depth: bathymetry + modeled water level | |
 | 6 | Fish counts: WDFW (data.wa.gov), ODFW Buoy 10 reports, DART Bonneville counts. Before August | |

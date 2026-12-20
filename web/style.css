@@ -79,3 +79,18 @@ table.fc td.t { color: var(--muted); }
 .cmp .diff-up { color: var(--stale); font-weight: 600; }
 .cmp .diff-down { color: var(--accent); font-weight: 600; }
 details summary { color: var(--muted); font-size: 0.85rem; margin-top: 6px; cursor: pointer; }
+
+/* Bar & ocean card */
+.pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 1rem; }
+.pill.bad { background: var(--error); color: #fff; }
+.pill.good { background: var(--ok); color: #fff; }
+.sub { font-weight: 600; margin: 12px 0 4px; font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.alert { background: #3a2210; border-left: 4px solid var(--stale); padding: 6px 8px; margin: 6px 0; font-size: 0.88rem; border-radius: 4px; }
+.ebb { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid #1f3343; font-size: 0.92rem; }
+.ebb .strong { color: var(--stale); font-weight: 600; }
+.ebb .vstrong { color: var(--error); font-weight: 700; }
+.buoys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.buoys .b { background: #0f1c27; border-radius: 8px; padding: 8px; font-size: 0.88rem; }
+.buoys .b .big { font-size: 1.8rem; }
+pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); background: #0f1c27; padding: 8px; border-radius: 6px; }
+.brk { color: var(--stale); font-weight: 600; }
