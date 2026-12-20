@@ -30,3 +30,32 @@ a run fails. Forward it to Claude or paste it in.
 - [ ] **Let Claude reach NOAA for testing:** on claude.ai in a web browser →
       **Settings → Capabilities** → add `api.tidesandcurrents.noaa.gov` to allowed domains.
       (More domains will be added as we reach each stage.)
+
+## Field log (Log tab)
+Your notes go to your private Google Sheet **"Columbia Mouth field log"** (in your Google Drive).
+Each entry also saves what the app was showing at that time and place, so we can check the app later.
+If you're out of signal, entries wait on your phone and send automatically next time the app opens.
+
+### One-time setup (about 10 minutes, on a computer is easiest)
+1. Open the sheet "Columbia Mouth field log" in Google Drive.
+2. Menu **Extensions → Apps Script**. A code editor opens in a new tab.
+3. Delete everything in the editor. Paste the entire contents of `tools/apps_script/Code.gs`
+   (on GitHub, open that file and click the "copy raw file" button).
+4. Click the **Save** icon (💾). If it asks for a project name, type `Columbia Mouth log`.
+5. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**.
+   - Description: `field log`
+   - Execute as: **Me**
+   - Who has access: **Anyone** (people still need your secret key to add anything)
+6. Click **Deploy**. Google asks you to **Authorize access**: pick your account. It will warn that the app
+   "isn't verified". That's normal for a script you wrote yourself: click **Advanced →
+   Go to Columbia Mouth log (unsafe) → Allow**.
+7. Copy the **Web app URL** (ends in `/exec`).
+8. On your phone, open the app → **Log** tab → **Log settings**: paste the URL, and type the key from the
+   sheet's **Settings** tab (cell B1). Tap **Save & test connection**. It should say **Connected ✓**.
+
+### If something goes wrong
+- "wrong key": the key in the app doesn't match Settings!B1 in the sheet.
+- "couldn't reach the sheet": no signal, or the URL is wrong (it must end in `/exec`).
+- Entries "waiting to send" will keep retrying. Nothing is lost.
+- If Claude updates `Code.gs` later: Apps Script → **Deploy → Manage deployments** → pencil icon →
+  Version: **New version** → **Deploy**. The URL stays the same.

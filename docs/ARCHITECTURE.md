@@ -95,6 +95,26 @@ forecasts made at different lead times with what was measured. When adding a new
 forecast source, set `ARCHIVE_INTRADAY = True`. Sources too big to archive whose provider already keeps
 history (currents_sscofs) set `ARCHIVE_DAILY = False` and are skipped entirely.
 
+## Field log (Stage 7): private, not on the public site
+```
+ phone app (Log tab) ──POST JSON {key, entry}──▶ Google Apps Script web app ──▶ "Log" tab
+                     ◀──GET ?key=…&n=10─────────  (tools/apps_script/Code.gs)   of Chris's Google Sheet
+```
+- Sheet: **"Columbia Mouth field log"** in Chris's Drive (id `1uSoWFVYrwDKqOkmVINOFCPAW1PtGsYscOBVD08RLIQk`).
+  Tabs: `Log` (columns A–P, header row) and `Settings` (secret key in B1). **The key and the web-app URL are never
+  committed**. They live in the sheet and in the phone's localStorage (`cm_log_url`, `cm_log_key`).
+- Log columns: logged_at, lat, lon, gps_accuracy_m, wind_felt_kt, wind_from, chop, chinook_kept, chinook_released,
+  coho_kept, coho_released, other_catch, notes, app_snapshot (JSON), app_version, received_at (set by the script).
+- `app_snapshot` = what the app showed at that time/place: live wind per station, forecast for the hour, Coast
+  Guard report, next ebb forecast, buoys, both tide gauges, river flow, the model current at the GPS cell (with
+  `along_kt`: + ebb / − flood), and charted depth + tide at the GPS point. This is what Stage 7 scoring compares
+  against Chris's observations.
+- The phone sends with a `text/plain` body (no CORS preflight, which Apps Script can't answer). Entries are queued in
+  localStorage (`cm_log_queue`) **before** sending and removed only when the script answers ok.
+- Claude reads the sheet for analysis through the Google Sheets connector (no code path in the pipeline).
+- The script rejects requests without the key, escapes text starting with `= + - @` (formula injection), and uses a
+  lock so simultaneous entries don't collide.
+
 ## Static assets
 `web/depth/depth.png` + `depth.json`: a 50 m depth grid built once by `tools/build_depth_grid.py` from NOAA
 BlueTopo. Committed to the repo and published with the app. The depth card combines it with live tides.

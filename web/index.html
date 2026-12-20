@@ -18,6 +18,7 @@
          URL hash; app.js shows/hides the matching <main> section. -->
     <nav>
       <a href="#conditions" id="nav-conditions">Conditions</a>
+      <a href="#log" id="nav-log">Log</a>
       <a href="#status" id="nav-status">Status <span id="status-dot" class="dot"></span></a>
     </nav>
   </header>
@@ -63,6 +64,29 @@
     <section class="card" id="card-flow">
       <h2>River flow</h2>
       <div class="card-body">Loading…</div>
+    </section>
+  </main>
+
+  <!-- Log view: quick on-water field notes, sent to Chris's private Google Sheet (Stage 7) -->
+  <main id="view-log" hidden>
+    <section class="card">
+      <h2>Field log</h2>
+      <div id="log-form">Loading…</div>
+    </section>
+    <section class="card">
+      <h2>Recent entries</h2>
+      <div id="log-recent" class="small muted">Not loaded yet.</div>
+    </section>
+    <section class="card">
+      <details id="log-settings-box"><summary>Log settings (one-time setup)</summary>
+        <div class="small" style="margin-top:8px">Web app URL (from the Google Apps Script deployment)</div>
+        <input id="log-url" class="txt" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        <div class="small" style="margin-top:8px">Secret key (from the sheet's Settings tab)</div>
+        <input id="log-key" class="txt" placeholder="key" autocomplete="off">
+        <div style="margin-top:8px"><button class="btn" id="log-save-settings">Save &amp; test connection</button></div>
+        <div class="small" id="log-settings-msg" style="margin-top:6px"></div>
+        <p class="muted small">These are stored only on this phone, never on the public site.</p>
+      </details>
     </section>
   </main>
 

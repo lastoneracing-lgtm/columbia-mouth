@@ -18,8 +18,9 @@ body {
 }
 
 header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
-h1 { font-size: 1.2rem; margin: 0; }
-nav a { color: var(--muted); text-decoration: none; margin-left: 14px; font-size: 0.95rem; }
+h1 { font-size: 1.05rem; margin: 0; white-space: nowrap; }
+nav { white-space: nowrap; }
+nav a { color: var(--muted); text-decoration: none; margin-left: 12px; font-size: 0.95rem; }
 nav a.active { color: var(--text); font-weight: 600; }
 
 .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
@@ -115,3 +116,22 @@ pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); backgr
 .fishstats b { display: block; font-size: 1.15rem; }
 .fishstats span { font-size: 0.72rem; color: var(--muted); }
 .up { color: var(--ok); font-weight: 600; } .down { color: var(--stale); font-weight: 600; }
+
+/* Field log */
+.txt { width: 100%; background: #0f1c27; color: var(--text); border: 1px solid #1f3343; border-radius: 6px;
+       padding: 8px; font-size: 0.95rem; margin-top: 4px; }
+textarea.txt { min-height: 60px; resize: vertical; font-family: inherit; }
+.btn { background: #1f3343; color: var(--text); border: none; border-radius: 8px; padding: 8px 12px; font-size: 0.95rem; }
+.btn.primary { background: var(--accent); color: #0b1620; font-weight: 700; width: 100%; padding: 12px; font-size: 1.05rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip { background: #0f1c27; border: 1px solid #1f3343; color: var(--text); border-radius: 999px; padding: 6px 11px; font-size: 0.9rem; }
+.chip.on { background: var(--accent); color: #0b1620; border-color: var(--accent); font-weight: 600; }
+.lbl { font-weight: 600; font-size: 0.9rem; margin-top: 12px; }
+.counters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.counter { background: #0f1c27; border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem; }
+.counter > span:first-child { font-size: 0.85rem; line-height: 1.15; }
+.counter > span:last-child { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.counter button { background: #1f3343; color: var(--text); border: none; border-radius: 6px; width: 32px; height: 32px; font-size: 1.1rem; }
+.counter b { min-width: 1.5em; text-align: center; font-size: 1.1rem; }
+.logmsg { margin-top: 8px; font-size: 0.9rem; }
+.logrow { border-top: 1px solid #1f3343; padding: 6px 0; }

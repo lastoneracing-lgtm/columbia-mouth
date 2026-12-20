@@ -760,6 +760,202 @@ function renderFish(b10, bon) {
   body.innerHTML = html;
 }
 
+// ---------- Field log (Stage 7): quick notes → Chris's private Google Sheet --------
+// Entries go to a Google Apps Script web app (tools/apps_script/Code.gs) attached to
+// the "Columbia Mouth field log" sheet. Its URL and secret key are typed once into
+// Log settings and kept ONLY in this phone's browser storage (never in the public repo).
+// Each entry includes a snapshot of what the app showed at that time and GPS spot,
+// so we can grade the app against reality later. Unsent entries wait in a local
+// queue and retry automatically.
+
+const APP_VERSION = "stage7-1";
+let LATEST = {};                         // newest loaded data from every source (set in refresh())
+const LOG = { wind: null, windFrom: "", chop: "", counts: { chinook_kept: 0, chinook_released: 0, coho_kept: 0, coho_released: 0 }, built: false };
+
+function store(key, value) {             // browser storage can be blocked: never let that break the app
+  try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
+  return value;
+}
+function logSettings() {
+  return { url: (store("cm_log_url") || "").trim(), key: (store("cm_log_key") || "").trim() };
+}
+
+function renderLogForm() {
+  if (LOG.built) return;                 // build once; keeps what you've tapped if you switch tabs
+  LOG.built = true;
+  const chips = (id, items) => `<div class="chips" id="${id}">${items.map(v => `<button class="chip" data-v="${v}">${v}</button>`).join("")}</div>`;
+  const counter = (k, label) => `<div class="counter"><span>${label}</span><span>
+      <button data-k="${k}" data-d="-1">−</button> <b id="cnt-${k}">0</b> <button data-k="${k}" data-d="1">+</button></span></div>`;
+  document.getElementById("log-form").innerHTML = `
+    <div class="lbl">Wind you're feeling (kt)</div>
+    ${chips("chips-wind", ["0", "5", "10", "15", "20", "25", "30+"])}
+    <div class="lbl">Wind from</div>
+    ${chips("chips-dir", ["N", "NE", "E", "SE", "S", "SW", "W", "NW"])}
+    <div class="lbl">Chop / seas</div>
+    ${chips("chips-chop", ["Flat", "Light chop", "Moderate", "Rough", "Dangerous"])}
+    <div class="lbl">Catch (this entry)</div>
+    <div class="counters">${counter("chinook_kept", "Chinook kept")}${counter("chinook_released", "Chinook rel.")}
+      ${counter("coho_kept", "Coho kept")}${counter("coho_released", "Coho rel.")}</div>
+    <div class="lbl">Other catch</div><input class="txt" id="log-other" placeholder="e.g. 1 sturgeon released">
+    <div class="lbl">Notes</div><textarea class="txt" id="log-notes" placeholder="Where, gear, depth, what the water was doing…"></textarea>
+    <label class="small" style="display:block;margin-top:8px"><input type="checkbox" id="log-gps" checked> Include my GPS location</label>
+    <div style="margin-top:10px"><button class="btn primary" id="log-submit">Save entry</button></div>
+    <div class="logmsg" id="log-msg"></div>`;
+
+  // One-tap choices (tap again to clear).
+  const wire = (id, field) => document.getElementById(id).addEventListener("click", ev => {
+    const b = ev.target.closest(".chip"); if (!b) return;
+    const was = b.classList.contains("on");
+    document.querySelectorAll(`#${id} .chip`).forEach(c => c.classList.remove("on"));
+    if (!was) b.classList.add("on");
+    LOG[field] = was ? (field === "wind" ? null : "") : b.dataset.v;
+  });
+  wire("chips-wind", "wind"); wire("chips-dir", "windFrom"); wire("chips-chop", "chop");
+  document.querySelector("#log-form .counters").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-k]"); if (!b) return;
+    const k = b.dataset.k;
+    LOG.counts[k] = Math.max(0, LOG.counts[k] + Number(b.dataset.d));
+    document.getElementById(`cnt-${k}`).textContent = LOG.counts[k];
+  });
+  document.getElementById("log-submit").addEventListener("click", submitLog);
+
+  // Settings box: prefill, save, test.
+  const s = logSettings();
+  document.getElementById("log-url").value = s.url;
+  document.getElementById("log-key").value = s.key;
+  if (!s.url || !s.key) document.getElementById("log-settings-box").open = true;
+  document.getElementById("log-save-settings").addEventListener("click", async () => {
+    store("cm_log_url", document.getElementById("log-url").value.trim());
+    store("cm_log_key", document.getElementById("log-key").value.trim());
+    const msg = document.getElementById("log-settings-msg");
+    msg.textContent = "Testing…";
+    const r = await loadRecentLog();
+    msg.innerHTML = r.ok ? `<span class="up">Connected ✓</span> (${r.entries.length} entries in the sheet)` :
+      `<span class="down">Not working:</span> ${esc(r.error)}`;
+  });
+}
+
+/* Where am I? Resolves to null if GPS is off/denied/slow. Never blocks saving. */
+function getPosition() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(p => resolve(p.coords), () => resolve(null),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
+}
+
+/* What the app was showing for this place and time, compact. Each part is optional. */
+function buildSnapshot(lat, lon) {
+  const now = Date.now(), snap = { t: new Date(now).toISOString() };
+  const L = LATEST;
+  try {
+    if (L.wind && L.wind.data) snap.wind_live = L.wind.data.stations.filter(s => s.latest).map(s =>
+      ({ id: s.id, kt: s.latest.speed_kt, g: s.latest.gust_kt, from: s.latest.dir_from, t: s.latest.t }));
+    if (L.windfc && L.windfc.data) {
+      const h = Math.floor(now / 3600e3) * 3600e3;
+      snap.wind_fc = L.windfc.data.points.map(p => { const x = p.hourly.find(q => new Date(q.t).getTime() === h);
+        return x ? { id: p.id, kt: x.speed_kt, g: x.gust_kt, from: x.dir_from } : { id: p.id }; });
+      snap.wind_fc_issued = L.windfc.data.points[0]?.updated;
+    }
+    if (L.uscg && L.uscg.data) { const u = L.uscg.data.latest; snap.uscg = { t: u.t, restricted: u.restricted, areas: u.areas }; }
+    if (L.barfc && L.barfc.data) snap.bar_fc = { issued: L.barfc.data.issued, general: L.barfc.data.general_seas,
+      next_ebb: L.barfc.data.ebbs.find(e => e.t && new Date(e.t) > now - 3 * 3600e3) || null };
+    if (L.buoys && L.buoys.data) snap.buoys = L.buoys.data.buoys.filter(b => b.latest).map(b =>
+      ({ id: b.id, ft: b.latest.wave_ft, s: b.latest.dom_period_s, swell: b.spectral?.swell_ft, chop: b.spectral?.windwave_ft, t: b.latest.t }));
+    if (L.tides && L.tides.data) snap.tide_astoria = L.tides.data.latest;
+    if (L.cape && L.cape.data) snap.tide_cape = L.cape.data.latest;
+    if (L.pw && L.pw.data) snap.flow = { net: L.pw.data.net_flow, now: L.pw.data.latest };
+    if (lat != null && L.currents && L.currents.data) {
+      const d = L.currents.data, g = d.grid;
+      const ix = Math.floor((lon - g.west) / g.dlon), iy = Math.floor((lat - g.south) / g.dlat);
+      const k = d.cells.ix.findIndex((x, i) => x === ix && d.cells.iy[i] === iy);
+      let fi = 0; d.frames.forEach((f, i) => { if (Math.abs(new Date(f.t) - now) < Math.abs(new Date(d.frames[fi].t) - now)) fi = i; });
+      if (k >= 0) {
+        const f = d.frames[fi], a = d.cells.seaward_deg[k] * Math.PI / 180;
+        snap.current_model = { cycle: d.cycle, frame_t: f.t, kt: +(Math.hypot(f.u[k], f.v[k]) / 51.444).toFixed(2),
+          toward_deg: Math.round((Math.atan2(f.u[k], f.v[k]) * 180 / Math.PI + 360) % 360),
+          along_kt: +((f.u[k] * Math.sin(a) + f.v[k] * Math.cos(a)) / 51.444).toFixed(2) };   // + ebb, − flood
+      }
+    }
+    if (lat != null && DEPTH && DEPTH.grid) {
+      const g = DEPTH.grid, c = Math.floor((lon - g.west) / g.dlon), r = Math.floor((g.north - lat) / g.dlat);
+      if (c >= 0 && r >= 0 && c < g.nx && r < g.ny && !Number.isNaN(DEPTH.depthFt[r * g.nx + c])) {
+        const tide = tideBlend(now, lon);
+        snap.depth = { charted_ft: +DEPTH.depthFt[r * g.nx + c].toFixed(1), tide_ft: tide == null ? null : +tide.toFixed(2) };
+      }
+    }
+  } catch (e) { snap.error = String(e); }   // a snapshot problem must never stop the entry from saving
+  return snap;
+}
+
+async function submitLog() {
+  const btn = document.getElementById("log-submit"), msg = document.getElementById("log-msg");
+  btn.disabled = true; msg.textContent = "Getting location…";
+  const coords = document.getElementById("log-gps").checked ? await getPosition() : null;
+  const lat = coords ? +coords.latitude.toFixed(5) : null, lon = coords ? +coords.longitude.toFixed(5) : null;
+  const entry = {
+    logged_at: new Date().toLocaleString("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+    lat, lon, gps_accuracy_m: coords ? Math.round(coords.accuracy) : "",
+    wind_felt_kt: LOG.wind == null ? "" : LOG.wind === "30+" ? 30 : Number(LOG.wind),
+    wind_from: LOG.windFrom, chop: LOG.chop, ...LOG.counts,
+    other_catch: document.getElementById("log-other").value.trim(),
+    notes: document.getElementById("log-notes").value.trim(),
+    app_snapshot: buildSnapshot(lat, lon), app_version: APP_VERSION,
+  };
+  // Queue first, then try to send everything queued: nothing is lost if the send fails.
+  const q = JSON.parse(store("cm_log_queue") || "[]"); q.push(entry); store("cm_log_queue", JSON.stringify(q));
+  msg.textContent = "Sending…";
+  const r = await flushLogQueue();
+  msg.innerHTML = r.sent > 0 && r.left === 0 ? `<span class="up">Saved to your sheet ✓</span>` :
+    `<span class="down">Saved on this phone, not sent yet</span> (${r.left} waiting): ${esc(r.error || "")}. It'll retry automatically.`;
+  btn.disabled = false;
+  if (r.sent > 0) {                      // clear the form for the next entry
+    LOG.built = false; LOG.wind = null; LOG.windFrom = ""; LOG.chop = "";
+    for (const k in LOG.counts) LOG.counts[k] = 0;
+    renderLogForm();
+    document.getElementById("log-msg").innerHTML = msg.innerHTML;
+    loadRecentLog();
+  }
+}
+
+/* Send queued entries oldest first. Stops at the first failure (keeps order). */
+async function flushLogQueue() {
+  const s = logSettings();
+  let q = JSON.parse(store("cm_log_queue") || "[]"), sent = 0, error = "";
+  if (!q.length) return { sent, left: 0 };
+  if (!s.url || !s.key) return { sent, left: q.length, error: "log settings not filled in" };
+  while (q.length) {
+    try {
+      // text/plain body = a "simple" request, so the browser doesn't need a CORS preflight that Apps Script can't answer.
+      const res = await fetch(s.url, { method: "POST", body: JSON.stringify({ key: s.key, entry: q[0] }) });
+      const out = await res.json();
+      if (!out.ok) { error = out.error || "rejected"; break; }
+      q.shift(); sent++; store("cm_log_queue", JSON.stringify(q));
+    } catch (e) { error = "no connection to the sheet"; break; }
+  }
+  return { sent, left: q.length, error };
+}
+
+async function loadRecentLog() {
+  const s = logSettings(), box = document.getElementById("log-recent");
+  const waiting = JSON.parse(store("cm_log_queue") || "[]").length;
+  if (!s.url || !s.key) { box.textContent = "Fill in Log settings below to connect your sheet."; return { ok: false, error: "settings empty" }; }
+  try {
+    const res = await fetch(`${s.url}?key=${encodeURIComponent(s.key)}&n=10`);
+    const out = await res.json();
+    if (!out.ok) { box.textContent = `Sheet said: ${out.error}`; return out; }
+    box.innerHTML = (waiting ? `<div class="down">${waiting} entr${waiting === 1 ? "y" : "ies"} waiting to send</div>` : "") +
+      (out.entries.length ? out.entries.map(e => `<div class="logrow"><b>${esc(e.logged_at)}</b> ·
+        ${e.wind_felt_kt !== "" ? esc(e.wind_felt_kt) + " kt " + esc(e.wind_from) : ""} ${esc(e.chop)}
+        ${["chinook_kept", "coho_kept"].some(k => Number(e[k]) > 0) ? ` · kept ${esc(e.chinook_kept || 0)} Ch / ${esc(e.coho_kept || 0)} Co` : ""}
+        ${e.notes ? `<div class="muted">${esc(e.notes)}</div>` : ""}</div>`).join("") : "No entries yet.");
+    return out;
+  } catch (e) {
+    box.textContent = "Couldn't reach the sheet (no signal, or the URL is wrong).";
+    return { ok: false, error: "couldn't reach the sheet" };
+  }
+}
+
 // ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
 
 function renderHammond(env) {
@@ -883,11 +1079,14 @@ function renderStatus(status) {
 // ---------- view switching (#conditions / #status) -------------------------------
 
 function showView() {
-  const view = location.hash === "#status" ? "status" : "conditions";
-  document.getElementById("view-conditions").hidden = view !== "conditions";
-  document.getElementById("view-status").hidden = view !== "status";
-  document.getElementById("nav-conditions").classList.toggle("active", view === "conditions");
-  document.getElementById("nav-status").classList.toggle("active", view === "status");
+  const view = location.hash === "#status" ? "status" : location.hash === "#log" ? "log" : "conditions";
+  for (const v of ["conditions", "log", "status"]) {
+    document.getElementById(`view-${v}`).hidden = view !== v;
+    document.getElementById(`nav-${v}`).classList.toggle("active", view === v);
+  }
+  if (view === "log") { renderLogForm(); loadRecentLog(); flushLogQueue(); }
+  if (view === "conditions" && CUR) drawCurrents();       // canvases need redrawing once visible
+  if (view === "conditions" && DEPTH && DEPTH.times) drawDepth();
 }
 
 // ---------- refresh loop ---------------------------------------------------------
@@ -901,6 +1100,8 @@ async function refresh() {
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
   ]);
+  // Keep everything just loaded, so a field-log entry can record what the app showed.
+  LATEST = { wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, b10 };
   renderWind(wind);
   renderWindForecast(windfc, wind);
   renderBar(uscg, barfc, buoys);
@@ -913,6 +1114,7 @@ async function refresh() {
   renderFlow(pw, bon);
   renderStatus(status);
   document.getElementById("last-refresh").textContent = `Refreshed ${fmtTime(new Date().toISOString())}`;
+  flushLogQueue();                          // quietly send any field-log entries saved while offline
 }
 
 window.addEventListener("hashchange", showView);

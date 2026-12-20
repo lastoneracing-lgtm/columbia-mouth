@@ -12,10 +12,11 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 4 | Currents map: NOAA SSCOFS surface currents, 300 m squares, ebb/flood colors, arrows, reversal line, 36 h slider, tap readout | **Done 2026-12-19** |
 | 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish: ODFW Buoy 10 daily estimates (season stats, weekly catch/angler chart, recent days in season), Bonneville daily counts vs last year. WDFW Buoy 10 not available (site blocks scripts) | **Done 2026-12-19** (verify in-season behavior in Aug) |
-| 7 | Field log & accuracy scoring: Chris's on-water notes vs. what the app said. Needs private storage | |
+| 7 | **7a field log** (Log tab → private Google Sheet via Apps Script, GPS + auto snapshot, offline queue): **built 2026-12-19**, waiting on Chris's one-time script deploy. **7b accuracy scoring**: after real entries exist | 7a built |
 | 8 | Combine & design: overlays, go/where/when view, look and feel | |
 
 ## Open to-dos
+- [ ] Chris: deploy the Apps Script web app and connect the Log tab (CHRIS_GUIDE → Field log).
 - [ ] August 2027: watch the first in-season ODFW Buoy 10 report parse (layout could change between seasons).
 - [ ] Rebuild the depth grid each season, or when BlueTopo re-delivers our tiles (`python -m tools.build_depth_grid`).
 - [x] Chris: enable GitHub Pages (Settings → Pages → Source: GitHub Actions). See CHRIS_GUIDE.
