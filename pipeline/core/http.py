@@ -41,6 +41,16 @@ def get_json(url: str, params: dict | None = None, *, fixture: str) -> dict:
     fixture: file name in tests/fixtures/ to use instead when offline. Required,
              so every request a source makes has a saved sample to test against.
     """
+    text = get_text(url, params, fixture=fixture)
+    try:
+        return json.loads(text)
+    except ValueError as exc:                      # body wasn't JSON (e.g. an HTML error page)
+        raise FetchError(f"response was not JSON: {url} ({exc})") from exc
+
+
+def get_text(url: str, params: dict | None = None, *, fixture: str) -> str:
+    """Fetch a URL and return the body as text (for CSV and other non-JSON sources).
+    Same timeouts, retries, and offline-fixture behavior as get_json()."""
     if is_offline():
         # Offline: read the saved sample and return it exactly as if it had
         # come from the network. A missing fixture is a test-setup bug, so
@@ -48,7 +58,7 @@ def get_json(url: str, params: dict | None = None, *, fixture: str) -> dict:
         path = config.FIXTURES_DIR / fixture
         if not path.exists():
             raise FetchError(f"offline mode: fixture not found: {path}")
-        return json.loads(path.read_text())
+        return path.read_text()
 
     wait = config.HTTP_RETRY_WAIT_SECONDS          # first pause length; doubles each retry
     last_error: Exception | None = None             # remember why the last attempt failed
@@ -61,8 +71,8 @@ def get_json(url: str, params: dict | None = None, *, fixture: str) -> dict:
                 timeout=config.HTTP_TIMEOUT_SECONDS,
             )
             response.raise_for_status()   # turn 4xx/5xx HTTP codes into an exception
-            return response.json()        # parse the body; raises ValueError if it isn't JSON
-        except (requests.RequestException, ValueError) as exc:
+            return response.text          # raw body; get_json() parses it if needed
+        except requests.RequestException as exc:
             last_error = exc                         # keep it for the final error message
             if attempt < config.HTTP_RETRIES:        # don't sleep after the final attempt
                 time.sleep(wait)

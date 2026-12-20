@@ -6,7 +6,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | Stage | What | Status |
 |---|---|---|
 | 0 | Foundation: repo, docs, pipeline, scheduled job, phone app with one live card (Astoria tides) and status page | **Done 2026-12-19** (live, real NOAA data) |
-| 1 | Tides & flow: add Cape Disappointment/Hammond water levels, USGS 14246900 flow, Bonneville outflow; daily history archive (also keeps the schedule alive) | Next |
+| 1 | Tides & flow: Cape Disappointment live, Hammond predicted, USGS 14246900 flow + turbidity, Bonneville outflow; daily archive | **Built 2026-12-19**, verifying live |
 | 2 | Wind live + forecast: CO-OPS Astoria & Cape Disappointment, ODOT Megler Bridge, KAST, NWS gridded forecast (needs Synoptic token from Chris) | |
 | 3 | Bar & swell: NWS PZZ210 per-ebb bar forecast, CDIP 46243, NDBC 46029, Coast Guard restrictions | |
 | 4 | Currents map: NOAA SSCOFS model subset Buoy 10 to Tongue Point; speed/direction contours and reversal line | |
@@ -17,6 +17,9 @@ Approach: get each feature working **independently and robustly**, then combine 
 
 ## Open to-dos
 - [x] Chris: enable GitHub Pages (Settings → Pages → Source: GitHub Actions). See CHRIS_GUIDE.
-- [ ] Chris: allow `api.tidesandcurrents.noaa.gov` in Claude settings so Claude can test live
-      and capture real fixtures.
-- [ ] Replace synthetic CO-OPS fixtures with real captured responses.
+- [x] Chris: allow `api.tidesandcurrents.noaa.gov`, `waterservices.usgs.gov`, `www.cbr.washington.edu`.
+- [x] Replace synthetic CO-OPS fixtures with real captured responses.
+- [ ] Chris: allow `api.waterdata.usgs.gov` so Claude can capture real USGS fixtures
+      (then delete `tests/fixtures/make_usgs_fixtures.py`).
+- [ ] Optional, Chris: free USGS API key → GitHub secret `USGS_API_KEY` (only if USGS rate-limits us).
+- [ ] Workflow uses actions on Node 20 (deprecation warning only). Bump versions when convenient.

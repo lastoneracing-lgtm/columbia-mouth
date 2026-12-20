@@ -1,15 +1,25 @@
 """Registry of active data sources.
 
 To add a source: write pipeline/sources/<name>.py following the same pattern as
-tides_astoria.py (SOURCE_ID, NAME, SCHEMA_VERSION, MAX_AGE_MINUTES, build(now)),
+the others (SOURCE_ID, NAME, SCHEMA_VERSION, MAX_AGE_MINUTES, build(now)),
 add it to SOURCES below, add fixtures + tests, and document it in docs/SOURCES.md.
 To temporarily disable a broken source, just remove it from this list.
 """
 
-from pipeline.sources import tides_astoria
+from pipeline.sources import (
+    flow_bonneville,
+    flow_port_westward,
+    tides_astoria,
+    tides_cape_disappointment,
+    tides_hammond,
+)
 
 # run.py processes these in order. Each one is isolated: one failing never
-# stops the others.
+# stops the others. Order here is also the order on the status page.
 SOURCES = [
     tides_astoria,
+    tides_cape_disappointment,
+    tides_hammond,
+    flow_port_westward,
+    flow_bonneville,
 ]

@@ -28,7 +28,7 @@ USER_AGENT = "columbia-mouth/0.1 (personal fishing-conditions app; github.com/la
 # In offline mode the pipeline pretends it is this moment, the time the saved
 # sample responses in tests/fixtures/ were captured. Otherwise the sample data
 # would always look hours old and every source would show a warning.
-FIXTURE_NOW = "2026-12-19T23:30:00Z"
+FIXTURE_NOW = "2026-12-20T00:18:00Z"
 
 # Network behavior shared by every source.
 HTTP_TIMEOUT_SECONDS = 30   # give up on a single request after this long

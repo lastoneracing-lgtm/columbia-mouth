@@ -1,23 +1,31 @@
 # Scheduled job: fetch all data sources and publish the app to GitHub Pages.
 # Runs every 15 minutes, on every push to main, and on demand (Actions tab →
-# "Update data and publish" → Run workflow). See docs/ARCHITECTURE.md.
+# "Update data and publish" → Run workflow). Once a day it also commits a
+# snapshot of all data to archive/. See docs/ARCHITECTURE.md.
 
 name: Update data and publish
 
 on:
   schedule:
     - cron: "*/15 * * * *"     # every 15 min (UTC). GitHub may start runs a few minutes late.
+    - cron: "17 13 * * *"      # daily archive run: 13:17 UTC = 5:17 AM Pacific (standard time)
   push:
     branches: [main]           # publish code changes immediately
   workflow_dispatch:           # adds the manual "Run workflow" button
+    inputs:
+      archive:
+        description: "Also save today's archive snapshot (normally daily at 5:17 AM)"
+        type: boolean
+        default: false
 
-# Permissions GitHub Pages deployment needs. Nothing else is granted.
+# Permissions this job needs: write repo contents (daily archive commit) and
+# deploy to GitHub Pages. Nothing else is granted.
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
-# Never let two runs publish at the same time. A newer run cancels a queued one.
+# Never let two runs publish at the same time. A newer run waits for the current one.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -46,7 +54,22 @@ jobs:
         run: python -m pytest -q
 
       - name: Fetch data from all sources
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}   # optional; empty if the secret isn't set
         run: python -m pipeline.run
+
+      # Daily only: save today's data into archive/ and commit it. The commit
+      # also stops GitHub from disabling this schedule (60-day inactivity rule).
+      - name: Daily archive commit
+        if: github.event.schedule == '17 13 * * *' || inputs.archive
+        run: |
+          python -m pipeline.archive
+          git config user.name "columbia-mouth bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add archive/
+          git commit -m "Daily data archive $(date -u +%Y-%m-%d)" || echo "nothing to commit"
+          git pull --rebase --autostash origin main   # in case code was pushed meanwhile
+          git push
 
       - name: Package the web folder for Pages
         uses: actions/configure-pages@v5

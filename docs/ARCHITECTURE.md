@@ -37,12 +37,14 @@ Why this shape:
 | File | Job |
 |---|---|
 | `pipeline/config.py` | Site URL, output folder, shared settings |
-| `pipeline/core/http.py` | `get_json()`: one place for timeouts, retries, user-agent, and **offline mode** (reads `tests/fixtures/` instead of the internet) |
+| `pipeline/core/http.py` | `get_json()` / `get_text()`: one place for timeouts, retries, user-agent, and **offline mode** (reads `tests/fixtures/` instead of the internet) |
 | `pipeline/core/envelope.py` | The standard wrapper every output file uses (see below) |
+| `pipeline/core/coops.py` | Shared NOAA CO-OPS tide-station fetch/parse used by all tide sources |
 | `pipeline/core/previous.py` | Downloads the currently published copy of a file from the live site, so a failed run can fall back to the last good data |
 | `pipeline/sources/__init__.py` | `SOURCES`: the list of active source modules. Adding a source means writing a module and adding it here |
 | `pipeline/sources/<name>.py` | One upstream source. Must define `SOURCE_ID`, `NAME`, `SCHEMA_VERSION`, `MAX_AGE_MINUTES`, and `build(now) -> (data, warning)`. Raise `FetchError` (or any exception) for unusable data; return a non-empty `warning` string for "published but suspicious". Keep `fetch()` (network) separate from `parse()` (pure) so tests can feed `parse()` saved samples |
 | `pipeline/run.py` | Runs every source and isolates failures. Writes each output file plus `status.json` |
+| `pipeline/archive.py` | Daily: copies `web/data/*.json` to `archive/YYYY/MM/DD/*.json.gz` (committed) |
 
 ### The standard envelope (every `web/data/<source_id>.json`)
 ```json
@@ -83,12 +85,23 @@ Plain HTML/CSS/JavaScript with no build step.
 Each data card in `app.js` is its own render function reading one source file.
 Combined/overlay views (Stage 8) will read multiple files, but sources stay separate.
 
+## Daily archive (`archive/`)
+Once a day (13:17 UTC run) the workflow runs `pipeline.archive` and commits the
+snapshot. Each snapshot covers ≥24 h of readings, so the archive is a continuous
+record. The daily commit also keeps GitHub from disabling the schedule. Because a
+bot commits to `main` daily, **always `git pull --rebase` before pushing.**
+
+## Secrets (GitHub → Settings → Secrets and variables → Actions)
+| Name | Used by | Required? |
+|---|---|---|
+| `USGS_API_KEY` | `flow_port_westward` (free key from api.data.gov) | No. Raises rate limits |
+
 ## Known limitations
 - GitHub's scheduled jobs can run a few minutes late, and sometimes skip at busy times.
   Fine for tides and forecasts. If live wind needs tighter timing later, we can
   move just that piece elsewhere.
 - GitHub **disables scheduled jobs after 60 days with no commits** in a public
-  repo. The plan (Stage 1) is a daily commit of archived history, which also
-  keeps the schedule alive. Until then, any code commit resets the clock.
+  repo. The daily archive commit prevents this. If the archive step ever breaks,
+  fix it promptly.
 - Claude's own workspace can't reach most data sites unless Chris allows those
   domains in Claude settings. Live fetching happens on GitHub, which is unrestricted.

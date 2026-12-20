@@ -45,6 +45,7 @@ python -m pytest                           # run all tests
 python -m pipeline.run --offline           # build web/data/ from test fixtures (no internet)
 python -m pipeline.run                     # build web/data/ from live sources
 python -m http.server -d web 8000          # preview the app at http://localhost:8000
+git pull --rebase                          # ALWAYS before pushing: a bot commits archive/ daily
 ```
 
 ## Live site

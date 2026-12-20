@@ -32,10 +32,9 @@ def test_build_produces_documented_shape(fixture_now):
 
 def test_blank_readings_are_skipped(fixture_now, load_fixture):
     raw = raw_from_fixtures(load_fixture)
-    blanks = sum(1 for r in raw["observed"]["data"] if r["v"] == "")
-    assert blanks >= 1                                              # fixture includes a gap on purpose
+    raw["observed"]["data"][100]["v"] = ""                         # simulate a missing NOAA reading
     data, _ = src.parse(raw, fixture_now)
-    assert len(data["observed"]) == len(raw["observed"]["data"]) - blanks
+    assert len(data["observed"]) == len(raw["observed"]["data"]) - 1
 
 
 def test_next_events_are_future_and_limited(fixture_now):

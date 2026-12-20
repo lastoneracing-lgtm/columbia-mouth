@@ -25,3 +25,21 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   captured responses once api.tidesandcurrents.noaa.gov is allowed. Tracked in ROADMAP.
 - **History archive deferred to Stage 1.** The schedule needs a commit at least every
   60 days anyway, so a daily history commit solves both problems.
+
+## 2026-12-19: Stage 1 (tides & flow)
+- **Shared CO-OPS code moved to `pipeline/core/coops.py`.** Three tide sources use the
+  same API. `tides_astoria` output is unchanged (schema_version stays 1), and its tests
+  still pass against real fixtures.
+- **Hammond is predictions-only.** NOAA has no live gauge there. It gets its own
+  shape (`now` instead of `latest`/`observed`).
+- **USGS flow uses the new Water Data OGC API, not waterservices.usgs.gov**, which
+  shuts down 2027-02-22 (degradation already started Nov 2026).
+- **Net flow computed ourselves** (24.84 h mean of instantaneous flow) because USGS's
+  official tidally filtered value lags 1–2 days. Both are shown.
+- **Bonneville from DART (daily) rather than USACE CWMS (hourly).** DART is reachable
+  and simple. Daily is fine given the 1–2 day travel time. Revisit if hourly matters.
+- **Real fixtures replaced synthetic ones for CO-OPS and DART** (captured 2026-12-20 00:18 UTC).
+  USGS fixtures keep real structure with generated values until its domain is allowed.
+- **Daily archive as gzipped snapshots committed to the repo** (`archive/YYYY/MM/DD/`).
+  It's simple, has no extra services, and its daily commit keeps the schedule alive. Expected
+  size is ~5–10 MB/year. If it grows too big, move it to a separate branch or repo.

@@ -69,10 +69,12 @@ function statusBanner(env) {
   return `<div class="banner ${esc(env.status)}">${label} ${esc(env.message)}${when}</div>`;
 }
 
-// ---------- Tides card (source: tides_astoria) --------------------------------
+// ---------- Live tide cards (sources: tides_astoria, tides_cape_disappointment) --
+// Both live-gauge stations share one data shape, so one render function serves
+// both. cardSel picks which card on the page to fill.
 
-function renderTides(env) {
-  const body = document.querySelector("#card-tides .card-body");
+function renderTides(env, cardSel = "#card-tides") {
+  const body = document.querySelector(`${cardSel} .card-body`);
   if (!env || !env.data) {                   // file missing, or error with no data
     body.innerHTML = statusBanner(env) || `<div class="banner error">Unavailable: no tide data yet</div>`;
     return;
@@ -149,6 +151,101 @@ function tideChart(d) {
   <div class="muted small">— observed · - - predicted · │ now</div>`;
 }
 
+// ---------- Hammond tide table card (source: tides_hammond, predictions only) ----
+
+function renderHammond(env) {
+  const body = document.querySelector("#card-hammond .card-body");
+  if (!env || !env.data) {
+    body.innerHTML = statusBanner(env) || `<div class="banner error">Unavailable: no Hammond predictions yet</div>`;
+    return;
+  }
+  const d = env.data, N = d.now;
+  const arrow = { rising: "▲ flooding (rising)", falling: "▼ ebbing (falling)", steady: "● near turn" }[N.trend] || "";
+  const rows = d.next_events.slice(0, 4).map(e =>
+    `<tr><td>${e.type === "H" ? "High" : "Low"}</td><td>${fmtDayTime(e.t)}</td><td class="r">${e.level.toFixed(1)} ft</td></tr>`
+  ).join("");
+  body.innerHTML = `
+    ${statusBanner(env)}
+    <div><span class="big">${N.level.toFixed(1)}<span class="unit"> ft</span></span>
+         <span class="trend">${arrow}</span></div>
+    <div class="muted small">Predicted now · no live gauge at Hammond. Compare with Astoria's "vs table" number.</div>
+    <table class="events">${rows}</table>`;
+}
+
+// ---------- River flow card (sources: flow_port_westward, flow_bonneville) -------
+
+/* 221000 → "221k cfs" */
+function kcfs(cfs) {
+  return `${Math.round(cfs / 1000).toLocaleString()}k cfs`;
+}
+
+function renderFlow(pw, bon) {
+  const body = document.querySelector("#card-flow .card-body");
+  let html = "";
+
+  // --- Port Westward (USGS) ---
+  if (pw && pw.data) {
+    const d = pw.data, L = d.latest;
+    const dir = L.direction === "upstream" ? "▲ running UPSTREAM (flood tide)" : "▼ downstream";
+    html += `
+      ${statusBanner(pw)}
+      <div class="kv"><b>Net river flow (tide averaged out)</b></div>
+      <div><span class="big">${d.net_flow ? kcfs(d.net_flow.cfs).replace(" cfs", "") : "—"}<span class="unit"> cfs</span></span></div>
+      <div class="row">
+        <div class="kv"><b>Flow right now (with tide)</b>${kcfs(L.cfs)} ${dir}<br><span class="muted small">${fmtTime(L.t)} (${ago(L.t)})</span></div>
+        <div class="kv"><b>USGS official net flow</b>${d.tidally_filtered ? `${kcfs(d.tidally_filtered.cfs)}<br><span class="muted small">as of ${fmtDayTime(d.tidally_filtered.t)}</span>` : "—"}</div>
+        <div class="kv"><b>Turbidity (cloudiness)</b>${d.turbidity ? `${d.turbidity.fnu} FNU` : "—"}</div>
+      </div>
+      ${flowChart(d.flow_series)}
+      <p class="muted small">USGS gauge ${esc(d.station.id)} at Port Westward (river mile ${d.station.river_mile}). Readings post 1–3 h late.</p>`;
+  } else {
+    html += statusBanner(pw) || `<div class="banner error">Unavailable: no Port Westward flow yet</div>`;
+  }
+
+  // --- Bonneville Dam (DART) ---
+  if (bon && bon.data) {
+    const B = bon.data.latest;
+    const chg = B.change_3day_cfs == null ? "" :
+      ` · ${B.change_3day_cfs >= 0 ? "▲" : "▼"} ${kcfs(Math.abs(B.change_3day_cfs))} vs 3 days earlier`;
+    html += `${statusBanner(bon)}
+      <div class="kv" style="margin-top:10px"><b>Bonneville Dam release (daily avg, reaches mouth in ~1–2 days)</b>
+      ${kcfs(B.cfs)} on ${new Date(B.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${chg}</div>`;
+  } else {
+    html += statusBanner(bon) || `<div class="banner error">Unavailable: no Bonneville data yet</div>`;
+  }
+  body.innerHTML = html;
+}
+
+/* Flow chart for the last ~30 h. A zero line is drawn if the flow ever reverses. */
+function flowChart(points) {
+  if (!points || points.length < 2) return "";
+  const W = 340, H = 110, PAD_L = 34, PAD_B = 18, PAD_T = 6;
+  const pts = points.map(p => [new Date(p.t).getTime(), p.v / 1000]);       // kcfs
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const vals = pts.map(p => p[1]);
+  // Round the vertical range outward to 50k steps; always include 0 if the flow goes near it.
+  let vMin = Math.floor(Math.min(...vals) / 50) * 50, vMax = Math.ceil(Math.max(...vals) / 50) * 50;
+  if (vMin > 0 && vMin < 60) vMin = 0;
+  const x = t => PAD_L + (t - t0) / (t1 - t0 || 1) * (W - PAD_L);
+  const y = v => PAD_T + (vMax - v) / (vMax - vMin || 1) * (H - PAD_T - PAD_B);
+  const path = pts.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  let grid = "";
+  const step = (vMax - vMin) > 300 ? 100 : 50;                               // k cfs between grid lines
+  for (let v = vMin; v <= vMax; v += step) {
+    grid += `<line x1="${PAD_L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "#8aa1b1" : "#1f3343"}"/>` +
+            `<text x="${PAD_L - 4}" y="${y(v) + 3}" fill="#8aa1b1" font-size="9" text-anchor="end">${v}k</text>`;
+  }
+  let ticks = "";
+  for (let t = Math.ceil(t0 / 3600e3) * 3600e3; t <= t1; t += 3600e3) {
+    const hr = Number(new Date(t).toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false }));
+    if (hr % 6 !== 0) continue;
+    ticks += `<text x="${x(t)}" y="${H - 4}" fill="#8aa1b1" font-size="9" text-anchor="middle">${new Date(t).toLocaleString("en-US", { timeZone: TZ, hour: "numeric" })}</text>`;
+  }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="River flow chart">
+    ${grid}${ticks}<path d="${path}" fill="none" stroke="#4fc3f7" stroke-width="2"/></svg>
+    <div class="muted small">Flow at Port Westward, last 30 h (swings with the tide)</div>`;
+}
+
 // ---------- Status view ---------------------------------------------------------
 
 function renderStatus(status) {
@@ -188,8 +285,14 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [tides, status] = await Promise.all([loadJson("tides_astoria"), loadJson("status")]);
-  renderTides(tides);
+  const [tides, cape, hammond, pw, bon, status] = await Promise.all([
+    loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
+    loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
+  ]);
+  renderTides(tides, "#card-tides");
+  renderHammond(hammond);
+  renderTides(cape, "#card-cape");
+  renderFlow(pw, bon);
   renderStatus(status);
   document.getElementById("last-refresh").textContent = `Refreshed ${fmtTime(new Date().toISOString())}`;
 }
