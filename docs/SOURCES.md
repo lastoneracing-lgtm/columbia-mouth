@@ -331,19 +331,22 @@ and limits. Quirks and request details below apply to all three.
   layer's center and the bottom → bottom layer; deeper than the water at that hour → null.
 - **Levels:** 5, 10 … 100 ft below the surface (a level lists only squares that ever get that deep during the run),
   plus **Bottom** (the model's bottom layer, ~7% of the depth above the bottom) and surface salinity.
-- **Output `data` (schema_version 1):**
+- **Output `data` (schema_version 2; v2 added temperature `tf0` / `tf`, whole °F):**
   ```json
   {"model", "cycle": "...Z", "grid": {same as currents_sscofs},
    "cells": {"ix": [...], "iy": [...], "max_depth_ft": [...]},       // water squares, same set as the surface map
    "levels": [{"ft": 5, "cells": [index into cells...]}, ...],        // which squares each depth covers
    "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)"},
    "frames": [{"t": "...Z",
-               "s0": [PSU...],                                         // surface salinity, all cells
-               "bottom": {"u": [...], "v": [...], "s": [...]},         // all cells
-               "levels": [{"u": [...], "v": [...], "s": [...]}, ...]}, // aligned with levels[i].cells
+               "s0": [PSU...], "tf0": [°F...],                         // surface salinity + temperature, all cells
+               "bottom": {"u": [...], "v": [...], "s": [...], "tf": [...]},         // all cells
+               "levels": [{"u": [...], "v": [...], "s": [...], "tf": [...]}, ...]}, // aligned with levels[i].cells
               ...]}                                                     // f000..f036
   ```
-  Speeds are **tenths of a knot** (not cm/s like the surface file) to keep it ~1.5 MB as served (13 MB raw JSON).
+  Speeds are **tenths of a knot** (not cm/s like the surface file) and temperature whole °F, to keep it ~1.9 MB as
+  served (~16 MB raw JSON).
+- **Temperature check (2026-12-21 22:00 PT run):** model surface at Mott Basin 41–42°F vs SATURN-04 measured 45.9°F
+  (reading 8 h old). One data point, but the model may run cold in the upper estuary in winter. Keep comparing.
 - **Fixture:** `tests/fixtures/sscofs_depth_subset.npz`, real output (cycle 2026-12-21 21Z), every 4th cell/node,
   hours 0/3/6. Rebuild: `python -m tools.make_sscofs_depth_fixture`.
 - **Checked against physics (2026-12-21 run):** in the channel off Hammond at 1 AM the surface was ebbing +1.8 kt at
@@ -410,3 +413,24 @@ and limits. Quirks and request details below apply to all three.
   "coho_jack", "steelhead", "steelhead_wild", "sockeye", "shad", "temp_f"}], "compare_window_days",
   "compare": {"chinook"|"chinook_jack"|"coho"|"steelhead": {"this_year", "last_year"}}}`
 - **Fixtures:** `dart_bon_adults_this.csv`, `dart_bon_adults_last.csv` (real, 2026-12-20).
+
+---
+
+## `water_temp_mott_basin`: measured water temperature, SATURN-04 Mott Basin (CMOP / CRITFC)
+- **Module:** `pipeline/sources/water_temp_mott_basin.py`
+- **Upstream:** ERDDAP at `critfcweb.ohsu.edu`, dataset `saturn04_30_B_CT` (CT sensor, 30 cm below the surface)
+  at 46.2036 N, 123.7586 W (Mott Basin, a side basin just east of Tongue Point). Query: last 48 h,
+  `orderByClosest("time/15minutes")`, as CSV. ERDDAP queries aren't key=value pairs, so the URL is built by hand.
+  ERDDAP answers **404 when the window has no rows**, which we report as "station not transmitting".
+- **Cadence:** logs every 15 s, but transmissions are gappy (some days only a few hours) and often lag several hours.
+  `MAX_AGE_MINUTES` = 12 h.
+- **QC:** keep `temperature_qc` 0/1/2 (not checked / good / probably good) and −1…30 °C. The dataset's raw range
+  includes glitches like 1731 °C. Salinity is kept only when `salinity_qc` is also 0/1/2.
+- **Output `data` (schema_version 1):** `{station, place, lat, lon, depth_ft, latest: {t, temp_f, salinity},
+  min_f, max_f, series: [{t, temp_f, salinity}]}` (15-min readings, oldest first).
+- **Fixture:** `tests/fixtures/erddap_saturn04_ct.csv`, a real response for 2026-12-18 00:18Z → 2026-12-20 00:18Z.
+- **Checked and NOT usable (2026-12-21):** NOAA tide stations 9439040 Astoria and 9440581 Cape D have no water
+  temperature. USGS 14246900 Port Westward temperature ended in 2003. No active USGS temperature gauges on the
+  lower Columbia. SATURN-03 (main estuary, sensors at ~2.4, 8.2 and 13 m: ideal by-depth data) has had no data since
+  2025-11-14. Other SATURN-04 datasets (oxygen, turbidity) exist if wanted later.
+- Ocean-side surface temperature is already in `waves_buoys` (`water_temp_f` from NDBC 46243 / 46029).

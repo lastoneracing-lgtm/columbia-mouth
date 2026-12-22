@@ -27,6 +27,9 @@ a run fails. Forward it to Claude or paste it in.
 ## Currents below the surface (currents card)
 - **Depth**: Surface, 5–100 ft down, or **Bottom**. Dark squares = too shallow for that depth at that hour.
 - **Salinity**: dark purple = river water, bright yellow = ocean water. Shows where the salt wedge is.
+- **Temp**: the model's water temperature at that depth. Colors stretch to fit, so read the °F on the legend.
+  The **Water temperature** card has the real measured readings (Mott Basin by Tongue Point, plus the ocean buoys)
+  and, once you've opened Temp, what the model said at Mott Basin, so you can see whether the model is off.
 - **Tap** a spot for speed at the chosen depth, plus a top-to-bottom table (every 10 ft) of ebb/flood and salinity.
 - The first time you pick a depth or Salinity, the app downloads ~1.5 MB (once per model run, every 6 h).
 - It's model guidance, and nobody has checked it at depth yet. Tell Claude if your gear says otherwise

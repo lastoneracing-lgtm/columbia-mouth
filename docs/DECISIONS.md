@@ -146,3 +146,13 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   feet down. Linear blend between layers. Values deeper than the water at that hour are null, not extrapolated.
 - **Speeds in tenths of a knot** in this file (surface file stays cm/s, unchanged): 2.4 → 1.5 MB served.
 - Salinity mode hides arrows and the reversal line (they cover the colors). A tap shows a top-to-bottom profile.
+
+## 2026-12-21: Water temperature
+- **By depth = model** (SSCOFS `temp`, same layers and reads as salinity; `currents_depth_sscofs` schema v1 → v2,
+  app updated in the same commit). No live measured temperature at depth exists in our area (SATURN-03 stopped Nov 2025).
+- **Measured = SATURN-04 Mott Basin** (new source `water_temp_mott_basin`; Chris allowed `critfcweb.ohsu.edu`) + the
+  ocean buoys we already had. Shown together on a new Water temperature card, with the model's surface value at
+  Mott Basin when the depth file is loaded, so Chris can see if the model drifts.
+- Temp colors stretch to the 2nd–98th percentile of the chosen depth over the whole run (not min/max: a few shallow
+  side-bay squares would squash the river into two shades). Whole °F in the file (size).
+- Field-log snapshot now also records measured water temps (Mott Basin + buoys). APP_VERSION stage7-3.
