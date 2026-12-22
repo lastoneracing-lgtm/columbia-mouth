@@ -93,7 +93,12 @@ which saves only sources with `ARCHIVE_INTRADAY = True` (forecasts) as
 `<id>_HHMMZ.json.gz`. Together that's one forecast issue every 6 h, so we can compare
 forecasts made at different lead times with what was measured. When adding a new
 forecast source, set `ARCHIVE_INTRADAY = True`. Sources too big to archive whose provider already keeps
-history (currents_sscofs) set `ARCHIVE_DAILY = False` and are skipped entirely.
+history (currents_sscofs, currents_depth_sscofs) set `ARCHIVE_DAILY = False` and are skipped entirely.
+
+### Files the app loads on demand
+Most `web/data/*.json` files are loaded on every refresh. `currents_depth_sscofs.json` (~1.5 MB) is the exception:
+`app.js` → `ensureDepthLayer()` downloads it only when the currents card's **Depth** is not Surface or **Salinity**
+is on, once per model run, and matches its hours to the surface file by timestamp.
 
 ## Field log (Stage 7): private, not on the public site
 ```

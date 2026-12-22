@@ -9,6 +9,7 @@ To temporarily disable a broken source, just remove it from this list.
 from pipeline.sources import (
     bar_forecast_nws,
     bar_status_uscg,
+    currents_depth_sscofs,
     currents_sscofs,
     fish_bonneville_dart,
     fish_buoy10_odfw,
@@ -36,6 +37,7 @@ SOURCES = [
     bar_forecast_nws,
     waves_buoys,
     currents_sscofs,
+    currents_depth_sscofs,   # after the surface map so a slow/failed read can't delay it
     fish_buoy10_odfw,
     fish_bonneville_dart,
 ]

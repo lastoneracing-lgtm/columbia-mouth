@@ -312,6 +312,44 @@ and limits. Quirks and request details below apply to all three.
   by pointing `find_latest_cycle`'s output at that date.
 - **Caveats:** model guidance, surface layer only (the fresh plume ebbs longer at the surface). zeta is
   relative to the model datum, not MLLW. Convert before using it for depth (Stage 5).
+  Below-surface currents and salinity are a separate source: `currents_depth_sscofs` (next).
+
+---
+
+## `currents_depth_sscofs`: NOAA SSCOFS model, currents + salinity below the surface
+- **Module:** `pipeline/sources/currents_depth_sscofs.py`. Same model, run finder, file reader and 300 m grid as
+  `currents_sscofs` (imports its helpers, so both maps line up square-for-square). Not archived (`ARCHIVE_DAILY = False`).
+- **Why separate:** ~6x the data. The phone downloads it only when Chris picks a depth or Salinity, and if this
+  read fails the surface map is unaffected.
+- **Reads per hour (byte ranges):** `u[0, :, idx]`, `v[0, :, idx]` all **10 sigma layers** on model cells,
+  `salinity[0, :, idx]` (10 layers, PSU) on nodes, whole `zeta[0, :]` (one ~1 MB chunk). Grid once: `nv` (cell →
+  3 corner nodes), `h`, `siglay` (10 × nodes, layer depth as a fraction of the water column, negative = down).
+  Cells have no `siglay`/`h` of their own, so they use the mean of their 3 corners. A full run reads ~1 GB and
+  takes ~2 min on a good connection. Reused (not re-read) when the published file has the same `cycle`.
+- **Vertical interpolation (`at_depth`):** layer depth below the surface = fraction × (h + zeta). For a target
+  depth, linearly blend the two layers above/below it. Above the top layer's center → top layer; between the bottom
+  layer's center and the bottom → bottom layer; deeper than the water at that hour → null.
+- **Levels:** 5, 10 … 100 ft below the surface (a level lists only squares that ever get that deep during the run),
+  plus **Bottom** (the model's bottom layer, ~7% of the depth above the bottom) and surface salinity.
+- **Output `data` (schema_version 1):**
+  ```json
+  {"model", "cycle": "...Z", "grid": {same as currents_sscofs},
+   "cells": {"ix": [...], "iy": [...], "max_depth_ft": [...]},       // water squares, same set as the surface map
+   "levels": [{"ft": 5, "cells": [index into cells...]}, ...],        // which squares each depth covers
+   "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)"},
+   "frames": [{"t": "...Z",
+               "s0": [PSU...],                                         // surface salinity, all cells
+               "bottom": {"u": [...], "v": [...], "s": [...]},         // all cells
+               "levels": [{"u": [...], "v": [...], "s": [...]}, ...]}, // aligned with levels[i].cells
+              ...]}                                                     // f000..f036
+  ```
+  Speeds are **tenths of a knot** (not cm/s like the surface file) to keep it ~1.5 MB as served (13 MB raw JSON).
+- **Fixture:** `tests/fixtures/sscofs_depth_subset.npz`, real output (cycle 2026-12-21 21Z), every 4th cell/node,
+  hours 0/3/6. Rebuild: `python -m tools.make_sscofs_depth_fixture`.
+- **Checked against physics (2026-12-21 run):** in the channel off Hammond at 1 AM the surface was ebbing +1.8 kt at
+  7 PSU while 30 ft and deeper was flooding (−0.2 to −0.6 kt) at 25–29 PSU, the salt wedge. Upriver at Astoria it's
+  fresh top to bottom with an ordinary friction profile. Not yet checked against measured currents at depth.
+- **Caveats:** model guidance. 10 layers means vertical detail is ~1/10 of the water depth (≈6 ft in 60 ft of water).
 
 ---
 

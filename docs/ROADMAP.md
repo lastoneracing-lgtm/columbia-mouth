@@ -10,6 +10,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 2 | Wind: **2a live** via Synoptic (Cape D 82SW1, Clatsop Spit 3CLO3, Megler Br ODT76 + Astoria, Tongue Pt, KAST); **2b forecast** (NWS gridded, compare vs live) | **Done 2026-12-19** (2a live + 2b forecast, with forecast-vs-measured line) |
 | 3 | Bar & swell: Coast Guard report + restrictions (with history), NWS PZZ210 per-ebb forecast + warnings, buoys 46243/46029 (swell vs chop) | **Done 2026-12-19** |
 | 4 | Currents map: NOAA SSCOFS surface currents, 300 m squares, ebb/flood colors, arrows, reversal line, 36 h slider, tap readout | **Done 2026-12-19** |
+| 4b | Currents below the surface: depth selector (Surface, 5–100 ft, Bottom), salinity view, tap → top-to-bottom profile. Separate source `currents_depth_sscofs`, loaded only when used | **Done 2026-12-21** |
 | 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish: ODFW Buoy 10 daily estimates (season stats, weekly catch/angler chart, recent days in season), Bonneville daily counts vs last year. WDFW Buoy 10 not available (site blocks scripts) | **Done 2026-12-19** (verify in-season behavior in Aug) |
 | 7 | **7a field log** (Log tab → private Google Sheet via Apps Script, GPS + auto snapshot, offline queue): **built 2026-12-19**, waiting on Chris's one-time script deploy. **7b accuracy scoring**: after real entries exist | 7a built |
@@ -26,6 +27,8 @@ Approach: get each feature working **independently and robustly**, then combine 
       (then delete `tests/fixtures/make_usgs_fixtures.py`).
 - [ ] Optional, Chris: free USGS API key → GitHub secret `USGS_API_KEY` (only if USGS rate-limits us).
 - [x] `api.weather.gov` allowed (2026-12-19).
+- [ ] Check the depth currents on the water (gear behavior: downrigger cable angle, weights tracking). Maybe add a field-log chip.
+- [ ] A few offshore squares have no model value (dark dots, most visible in Salinity view). Fill in Stage 8 with the smoother rendering.
 - [ ] Workflow uses actions on Node 20 (deprecation warning only). Bump versions when convenient.
 
 ## Stage 8 visual ideas (Chris, 2026-12-19: "contour map is exactly what I was envisioning; make it fancier later")

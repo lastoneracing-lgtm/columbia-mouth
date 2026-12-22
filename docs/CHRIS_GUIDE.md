@@ -24,6 +24,14 @@ github.com → your **columbia-mouth** repo → **Actions** tab → **Update dat
 Same **Actions** tab. Green check = good, red X = failed. You'll also get a GitHub email if
 a run fails. Forward it to Claude or paste it in.
 
+## Currents below the surface (currents card)
+- **Depth**: Surface, 5–100 ft down, or **Bottom**. Dark squares = too shallow for that depth at that hour.
+- **Salinity**: dark purple = river water, bright yellow = ocean water. Shows where the salt wedge is.
+- **Tap** a spot for speed at the chosen depth, plus a top-to-bottom table (every 10 ft) of ebb/flood and salinity.
+- The first time you pick a depth or Salinity, the app downloads ~1.5 MB (once per model run, every 6 h).
+- It's model guidance, and nobody has checked it at depth yet. Tell Claude if your gear says otherwise
+  (cable angle, weights tracking).
+
 ## One-time setup steps
 - [x] **Turn on GitHub Pages:** repo → **Settings** → **Pages** (left menu) → under
       *Build and deployment*, set **Source** to **GitHub Actions**. Nothing else to change.

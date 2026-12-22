@@ -360,6 +360,14 @@ const LANDMARKS = [                  // [name, lat, lon] for orientation labels
   ["Megler Br", 46.217, -123.863], ["Astoria", 46.207, -123.768], ["Chinook", 46.270, -123.945],
 ];
 let CUR = null;                      // current data + UI state, kept between redraws
+// Below-surface layer (source currents_depth_sscofs). ~1.5 MB, so it's downloaded only when
+// Chris picks a depth other than Surface or turns on Salinity, then kept in memory.
+let CURD = null;                     // { env, d, frameByT, pos: [Map cellIndex→position per level], dk: Int32Array surface cell→depth cell }
+let CURD_LOADING = false;            // a download is in progress
+let CURD_TRIED_CYCLE = null;         // surface model run we last tried to match (avoid re-downloading every refresh)
+const CURUI = { depth: "surface", mode: "current" };   // chosen depth ("surface" | "bottom" | feet) and color mode
+const KT10_TO_CMS = 5.1444;          // depth file stores speeds in tenths of a knot; 0.1 kt = 5.1444 cm/s
+const DEPTH_CHOICES = ["surface", 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90, 100, "bottom"];
 
 function renderCurrents(env) {
   const body = document.querySelector("#card-currents .card-body");
@@ -390,13 +398,21 @@ function renderCurrents(env) {
       <input type="range" id="curslider" min="0" max="${d.frames.length - 1}" step="1" value="${CUR.frame}">
       <button id="curplay">▶</button>
     </div>
-    <div class="legend"><span><i style="background:#e53935"></i>ebb (out)</span>
-      <span><i style="background:#1e88e5"></i>flood (in)</span>
-      <span><i style="background:#ffd54f"></i>reversal line</span></div>
+    <div class="curctl">
+      <label class="small">Depth
+        <select id="curdepth">${DEPTH_CHOICES.map(c => `<option value="${c}"${String(c) === String(CURUI.depth) ? " selected" : ""}>${
+          c === "surface" ? "Surface" : c === "bottom" ? "Bottom" : c + " ft down"}</option>`).join("")}</select></label>
+      <span class="chips" id="curmode" style="margin-top:0">
+        <button class="chip${CURUI.mode === "current" ? " on" : ""}" data-v="current">Current</button>
+        <button class="chip${CURUI.mode === "salinity" ? " on" : ""}" data-v="salinity">Salinity</button></span>
+    </div>
+    <div class="legend" id="curlegend"></div>
     <div class="small" id="curinfo" style="margin-top:6px">Tap the map for speed at a spot.</div>
-    <p class="muted small">Surface current from NOAA's SSCOFS model, run ${fmtDayTime(d.cycle)}, averaged into
-      ${d.grid.cell_m} m squares. It's a model, so check it against what you see. The fresh river water on top keeps ebbing
-      longer than the water below.</p>`;
+    <p class="muted small">From NOAA's SSCOFS model, run ${fmtDayTime(d.cycle)}, averaged into ${d.grid.cell_m} m squares.
+      It's a model, so check it against what you see. <b>Depth</b> shows the current that far below the surface
+      (dark squares are too shallow; <b>Bottom</b> is the deepest model layer). Near the mouth the salty ocean water slides in
+      along the bottom, so the bottom often turns to flood while the surface is still ebbing. <b>Salinity</b> shows where that
+      salt water is: dark = river water, bright = ocean water.</p>`;
 
   const canvas = document.getElementById("curmap");
   const slider = document.getElementById("curslider");
@@ -408,14 +424,85 @@ function renderCurrents(env) {
     CUR.playing = setInterval(() => { CUR.frame = (CUR.frame + 1) % d.frames.length; slider.value = CUR.frame; drawCurrents(); }, 700);
   });
   canvas.addEventListener("click", ev => currentsTap(ev, canvas));
+  document.getElementById("curdepth").addEventListener("change", e => {
+    const v = e.target.value;
+    CURUI.depth = v === "surface" || v === "bottom" ? v : Number(v);
+    ensureDepthLayer(); drawCurrents();
+  });
+  document.querySelectorAll("#curmode .chip").forEach(b => b.addEventListener("click", () => {
+    CURUI.mode = b.dataset.v;
+    document.querySelectorAll("#curmode .chip").forEach(x => x.classList.toggle("on", x === b));
+    ensureDepthLayer(); drawCurrents();
+  }));
+  ensureDepthLayer();          // (re)load the depth file if the current choice needs it
   drawCurrents();
 }
 
+/* True when the chosen view needs the below-surface file (any depth, or salinity at all). */
+function needsDepth() { return CURUI.depth !== "surface" || CURUI.mode === "salinity"; }
+
+/* Download currents_depth_sscofs.json if needed: once per surface model run. */
+async function ensureDepthLayer() {
+  if (!needsDepth() || CURD_LOADING || !CUR) return;
+  if (CURD && CURD.d.cycle === CUR.d.cycle) return;            // already have this run
+  if (CURD && CURD_TRIED_CYCLE === CUR.d.cycle) return;        // tried for this run; keep the older one
+  CURD_LOADING = true; CURD_TRIED_CYCLE = CUR.d.cycle; drawCurrents();
+  const env = await loadJson("currents_depth_sscofs");
+  CURD_LOADING = false;
+  if (env && env.data) {
+    const d = env.data;
+    const frameByT = new Map(d.frames.map((f, i) => [f.t, i]));           // match hours by timestamp
+    const pos = d.levels.map(lv => new Map(lv.cells.map((k, i) => [k, i]))); // depth cell → slot in that level
+    // Map each SURFACE cell to the depth file's cell at the same grid square (−1 = none).
+    const byXY = new Map(d.cells.ix.map((ix, k) => [d.cells.iy[k] * d.grid.nx + ix, k]));
+    const dk = Int32Array.from(CUR.d.cells.ix, (ix, k) => byXY.get(CUR.d.cells.iy[k] * CUR.d.grid.nx + ix) ?? -1);
+    CURD = { env, d, frameByT, pos, dk };
+  }
+  drawCurrents();
+}
+
+/* Current (cm/s) and salinity (PSU) at surface cell k for the shown hour and chosen depth.
+   Returns null when there's no value (too shallow, not loaded yet, or outside the model). */
+function layerAt(k) {
+  const f = CUR.d.frames[CUR.frame];
+  let df = null, j = -1;                                         // matching depth-file frame + cell
+  if (CURD && CURD.dk[k] >= 0) {
+    const i = CURD.frameByT.get(f.t);
+    if (i != null) { df = CURD.d.frames[i]; j = CURD.dk[k]; }
+  }
+  if (CURUI.depth === "surface") {
+    return { u: f.u[k], v: f.v[k], s: df ? df.s0[j] : null };
+  }
+  if (!df) return null;
+  if (CURUI.depth === "bottom") {
+    const b = df.bottom;
+    return b.u[j] == null ? null : { u: b.u[j] * KT10_TO_CMS, v: b.v[j] * KT10_TO_CMS, s: b.s[j] };
+  }
+  const li = CURD.d.levels.findIndex(lv => lv.ft === CURUI.depth);
+  if (li < 0) return null;
+  const p = CURD.pos[li].get(j);
+  if (p == null) return null;                                    // never this deep here
+  const L = df.levels[li];
+  return L.u[p] == null ? null : { u: L.u[p] * KT10_TO_CMS, v: L.v[p] * KT10_TO_CMS, s: L.s[p] };
+}
+
+/* Salinity → color: dark purple (fresh river water) → teal → bright yellow (ocean, ~32 PSU). */
+const SAL_STOPS = [[0, [68, 1, 84]], [8, [59, 82, 139]], [16, [33, 145, 140]], [24, [94, 201, 98]], [32, [253, 231, 37]]];
+function salColor(s) {
+  const x = Math.max(0, Math.min(32, s));
+  for (let i = 1; i < SAL_STOPS.length; i++) {
+    const [x1, c1] = SAL_STOPS[i], [x0, c0] = SAL_STOPS[i - 1];
+    if (x <= x1) { const t = (x - x0) / (x1 - x0); return `rgb(${c0.map((c, n) => Math.round(c + t * (c1[n] - c))).join(",")})`; }
+  }
+  return "rgb(253,231,37)";
+}
+function depthLabel() { return CURUI.depth === "surface" ? "surface" : CURUI.depth === "bottom" ? "bottom" : `${CURUI.depth} ft down`; }
+
 /* Signed along-channel speed in knots for cell k in frame f: + ebb, − flood. */
-function alongKt(f, k) {
-  const u = f.u[k], v = f.v[k];
-  if (u == null || v == null) return null;
-  return (u * CUR.sea[k][0] + v * CUR.sea[k][1]) * KT_PER_CMS;
+function alongKt(f, k) {               // (f kept for the old signature; values come from layerAt)
+  const L = layerAt(k);
+  if (!L || L.u == null || L.v == null) return null;
+  return (L.u * CUR.sea[k][0] + L.v * CUR.sea[k][1]) * KT_PER_CMS;
 }
 
 function drawCurrents() {
@@ -434,9 +521,19 @@ function drawCurrents() {
   const X = ix => ix * cell, Y = iy => cssH - (iy + 1) * cell;              // grid row 0 = south = bottom
 
   // 1) Cells: water base color, then ebb/flood tint by speed (full color at 3 kt).
+  const waiting = needsDepth() && !CURD;                       // depth file not here yet
   d.cells.ix.forEach((ix, k) => {
-    const iy = d.cells.iy[k], a = alongKt(f, k);
-    ctx.fillStyle = "#16324a"; ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+    const iy = d.cells.iy[k];
+    const L = waiting ? null : layerAt(k);
+    // No value at this depth (too shallow) → darker square, so the deep channels stand out.
+    ctx.fillStyle = L ? "#16324a" : "#0f2232"; ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+    if (!L) return;
+    if (CURUI.mode === "salinity") {                            // salinity mode: color = how salty
+      if (L.s == null) return;
+      ctx.fillStyle = salColor(L.s); ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+      return;
+    }
+    const a = alongKt(f, k);
     if (a == null) return;
     const strength = Math.min(Math.abs(a) / 3, 1);
     ctx.fillStyle = a >= 0 ? `rgba(229,57,53,${0.15 + 0.85 * strength})` : `rgba(30,136,229,${0.15 + 0.85 * strength})`;
@@ -445,7 +542,7 @@ function drawCurrents() {
 
   // 2) Reversal line: edges between east/north neighbors with opposite flow (both ≥ 0.25 kt).
   ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 2; ctx.beginPath();
-  d.cells.ix.forEach((ix, k) => {
+  if (CURUI.mode === "current") d.cells.ix.forEach((ix, k) => {
     const iy = d.cells.iy[k], a = alongKt(f, k);
     if (a == null || Math.abs(a) < 0.25) return;             // ignore near-slack flicker
     const east = ix + 1 < d.grid.nx ? CUR.lookup[iy * d.grid.nx + ix + 1] : -1;
@@ -456,12 +553,14 @@ function drawCurrents() {
   ctx.stroke();
 
   // 3) Arrows on every 3rd cell in each direction, length scaled by speed.
+  // (No arrows in Salinity mode: they hide the colors, and direction is the Current view's job.)
   ctx.strokeStyle = "rgba(232,240,245,0.85)"; ctx.lineWidth = 1;
-  d.cells.ix.forEach((ix, k) => {
+  if (CURUI.mode === "current") d.cells.ix.forEach((ix, k) => {
     const iy = d.cells.iy[k];
     if (ix % 3 || iy % 3) return;
-    const u = f.u[k], v = f.v[k];
-    if (u == null || v == null) return;
+    const L = waiting ? null : layerAt(k);
+    if (!L || L.u == null || L.v == null) return;
+    const u = L.u, v = L.v;
     const kt = Math.hypot(u, v) * KT_PER_CMS;
     if (kt < 0.2) return;
     const len = Math.min(kt / 3, 1.3) * cell * 2.6, ang = Math.atan2(-v, u);   // screen y is down
@@ -482,12 +581,29 @@ function drawCurrents() {
   }
 
   // Time label + quick summary for this hour.
-  const vals = d.cells.ix.map((_, k) => alongKt(f, k)).filter(a => a != null);
-  const maxEbb = Math.max(0, ...vals), maxFlood = Math.max(0, ...vals.map(a => -a));
-  const pctEbb = Math.round(100 * vals.filter(a => a > 0.1).length / Math.max(1, vals.filter(a => Math.abs(a) > 0.1).length));
   const rel = CUR.frame === CUR.nowFrame ? " (now)" : "";
-  document.getElementById("curtime").textContent =
-    `${fmtDayTime(f.t)}${rel} · max ebb ${maxEbb.toFixed(1)} kt · max flood ${maxFlood.toFixed(1)} kt · ${pctEbb}% of moving water ebbing`;
+  const legend = document.getElementById("curlegend");
+  let summary;
+  if (waiting) {
+    summary = CURD_LOADING ? "loading below-surface data (~1.5 MB)…" : "below-surface data unavailable right now";
+  } else if (CURD && CURD.frameByT.get(f.t) == null && needsDepth()) {
+    summary = "no below-surface data for this hour (that file is from a different model run)";
+  } else if (CURUI.mode === "salinity") {
+    const sal = d.cells.ix.map((_, k) => layerAt(k)).filter(L => L && L.s != null).map(L => L.s);
+    const pct = test => Math.round(100 * sal.filter(test).length / Math.max(1, sal.length));
+    summary = `${depthLabel()} salinity · ${pct(x => x < 5)}% river water (<5) · ${pct(x => x >= 25)}% ocean water (≥25)`;
+  } else {
+    const vals = d.cells.ix.map((_, k) => alongKt(f, k)).filter(a => a != null);
+    const maxEbb = Math.max(0, ...vals), maxFlood = Math.max(0, ...vals.map(a => -a));
+    const pctEbb = Math.round(100 * vals.filter(a => a > 0.1).length / Math.max(1, vals.filter(a => Math.abs(a) > 0.1).length));
+    summary = `${depthLabel()} · max ebb ${maxEbb.toFixed(1)} kt · max flood ${maxFlood.toFixed(1)} kt · ${pctEbb}% of moving water ebbing`;
+  }
+  document.getElementById("curtime").textContent = `${fmtDayTime(f.t)}${rel} · ${summary}`;
+  legend.innerHTML = CURUI.mode === "salinity"
+    ? `<span>river (0)</span><span style="flex:1;max-width:160px;height:12px;border-radius:2px;background:linear-gradient(90deg,${
+        [0, 8, 16, 24, 32].map(salColor).join(",")})"></span><span>ocean (32 PSU)</span>`
+    : `<span><i style="background:#e53935"></i>ebb (out)</span><span><i style="background:#1e88e5"></i>flood (in)</span>
+       <span><i style="background:#ffd54f"></i>reversal line</span>`;
 }
 
 /* Tap readout: speed, direction, ebb/flood and model depth at the tapped cell. */
@@ -500,13 +616,38 @@ function currentsTap(ev, canvas) {
   const k = (ix >= 0 && iy >= 0 && ix < d.grid.nx && iy < d.grid.ny) ? CUR.lookup[iy * d.grid.nx + ix] : -1;
   const info = document.getElementById("curinfo");
   if (k < 0) { info.textContent = "That's land (or outside the model). Tap on the water."; return; }
-  const f = d.frames[CUR.frame], u = f.u[k], v = f.v[k];
-  const kt = Math.hypot(u, v) * KT_PER_CMS;
-  const toward = (Math.atan2(u, v) * 180 / Math.PI + 360) % 360;              // compass direction flowing TOWARD
-  const a = alongKt(f, k);
+  const f = d.frames[CUR.frame];
   const depthFt = d.cells.depth_m[k] != null ? Math.round(d.cells.depth_m[k] * 3.28084) : null;
-  info.innerHTML = `<b>${kt.toFixed(1)} kt</b> toward ${Math.round(toward)}° · ${a > 0.1 ? "ebbing" : a < -0.1 ? "flooding" : "near slack"}` +
-    (depthFt != null ? ` · model depth ~${depthFt} ft` : "");
+  const L = layerAt(k);
+  let html;
+  if (!L || L.u == null) {
+    html = `No current ${depthLabel()} here (too shallow${CURD ? "" : ", or still loading"}).`;
+  } else {
+    const kt = Math.hypot(L.u, L.v) * KT_PER_CMS;
+    const toward = (Math.atan2(L.u, L.v) * 180 / Math.PI + 360) % 360;        // compass direction flowing TOWARD
+    const a = alongKt(f, k);
+    html = `<b>${kt.toFixed(1)} kt</b> toward ${Math.round(toward)}° (${depthLabel()}) · ` +
+      `${a > 0.1 ? "ebbing" : a < -0.1 ? "flooding" : "near slack"}` + (L.s != null ? ` · salinity ${L.s}` : "");
+  }
+  if (depthFt != null) html += ` · model depth ~${depthFt} ft (mean sea level)`;
+  info.innerHTML = html + currentsProfile(k);
+}
+
+/* Small top-to-bottom table for the tapped square: along-channel speed and salinity every 10 ft.
+   Only when the below-surface file is loaded (pick any depth or Salinity once to load it). */
+function currentsProfile(k) {
+  if (!CURD) return `<div class="muted small">Pick a depth or Salinity to also see a top-to-bottom profile here.</div>`;
+  const saved = CURUI.depth, rows = [];
+  for (const c of ["surface", 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, "bottom"]) {
+    CURUI.depth = c;                                          // reuse layerAt() for each depth
+    const L = layerAt(k);
+    if (!L || L.u == null) continue;
+    const a = alongKt(null, k);
+    rows.push(`<tr><td>${depthLabel()}</td><td style="color:${a >= 0 ? "#ef9a9a" : "#90caf9"}">${a >= 0 ? "+" : ""}${a.toFixed(1)} kt ${
+      a > 0.1 ? "ebb" : a < -0.1 ? "flood" : "slack"}</td><td>${L.s != null ? L.s + " PSU" : ""}</td></tr>`);
+  }
+  CURUI.depth = saved;
+  return rows.length ? `<table class="curprof">${rows.join("")}</table>` : "";
 }
 window.addEventListener("resize", () => { if (CUR) drawCurrents(); });
 
@@ -768,7 +909,7 @@ function renderFish(b10, bon) {
 // so we can grade the app against reality later. Unsent entries wait in a local
 // queue and retry automatically.
 
-const APP_VERSION = "stage7-1";
+const APP_VERSION = "stage7-2";
 let LATEST = {};                         // newest loaded data from every source (set in refresh())
 const LOG = { wind: null, windFrom: "", chop: "", counts: { chinook_kept: 0, chinook_released: 0, coho_kept: 0, coho_released: 0 }, built: false };
 

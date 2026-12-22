@@ -133,3 +133,16 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - Quick-tap inputs (wind in 5-kt steps, 8 directions, 5 chop levels, catch counters) are fast to enter in a boat.
   The free-text notes catch everything else.
 - Stage 7b (accuracy scoring) waits until there are real entries to score.
+
+## 2026-12-21: Currents below the surface + salinity
+- Chris asked whether below-surface current estimates exist. They do: NOAA's SSCOFS is 3-D (10 terrain-following
+  layers + salinity), and we were reading only the top layer. **Use the model's layers rather than our own
+  bottom-shape/friction calculation.** A friction (log) profile can't produce the salt wedge, where the bottom floods
+  while the surface ebbs. The model does, and the first run showed exactly that off Hammond.
+- **Separate source `currents_depth_sscofs`** instead of growing `currents_sscofs`: ~6x more data, loaded on demand
+  by the phone, and a failure can't take the surface map down. It imports the surface module's helpers so the two
+  grids stay identical (deliberate coupling; if those helpers change, run both test files).
+- **Fixed depths below the surface** (5-ft steps to 100 ft) + the model's **bottom layer**, because Chris thinks in
+  feet down. Linear blend between layers. Values deeper than the water at that hour are null, not extrapolated.
+- **Speeds in tenths of a knot** in this file (surface file stays cm/s, unchanged): 2.4 → 1.5 MB served.
+- Salinity mode hides arrows and the reversal line (they cover the colors). A tap shows a top-to-bottom profile.
