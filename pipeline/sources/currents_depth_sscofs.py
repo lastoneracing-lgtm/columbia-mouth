@@ -1,11 +1,11 @@
-"""Source: NOAA SSCOFS model: currents and salinity BELOW the surface (5-ft steps + bottom).
+"""Source: NOAA SSCOFS model: currents, salinity and water temperature BELOW the surface (5-ft steps + bottom).
 
 Same NOAA model and files as `currents_sscofs` (read that module's docstring first),
 but here we read all 10 of the model's vertical layers instead of just the top one,
-plus salinity (how salty the water is), and turn them into:
-  - current (u/v) and salinity at fixed depths below the surface: 5, 10, 15 … 100 ft
-  - current and salinity in the model's bottom layer ("Bottom")
-  - salinity at the surface (the surface current itself comes from currents_sscofs)
+plus salinity (how salty the water is) and water temperature, and turn them into:
+  - current (u/v), salinity and temperature at fixed depths below the surface: 5, 10, 15 … 100 ft
+  - the same in the model's bottom layer ("Bottom")
+  - salinity and temperature at the surface (the surface current itself comes from currents_sscofs)
 
 Why a separate source instead of adding this to currents_sscofs:
   - it's ~6x more data, so the phone only downloads it when Chris picks a depth or
@@ -41,7 +41,7 @@ from pipeline.sources.currents_sscofs import (BOX, DLAT, DLON, CELL_M, FORECAST_
 
 SOURCE_ID = "currents_depth_sscofs"
 NAME = "Currents & salinity below the surface – NOAA SSCOFS model"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2            # v2 (2026-12-21): added water temperature ("tf", °F)
 MAX_AGE_MINUTES = 15 * 60     # same as the surface source: runs arrive every 6 h, ~3 h late
 ARCHIVE_DAILY = False         # NOAA keeps every run on AWS; re-readable any time (see SOURCES.md)
 ARCHIVE_INTRADAY = False
@@ -89,18 +89,19 @@ def fetch(now: datetime) -> dict:
         raw = _read_grid(first, ie, inod)
         raw.update(cycle=cycle, reused=None, lonc=lonc[ie], latc=latc[ie], lon=lon[inod], lat=lat[inod])
 
-        times, us, vs, ss, zn, ze = [], [], [], [], [], []
+        times, us, vs, ss, ts, zn, ze = [], [], [], [], [], [], []
         for hh in FORECAST_HOURS:
             f = first if hh == 0 else _open_remote(f"{stem_url}.f{hh:03d}.nc")
             times.append(float(f["time"][0]))                    # seconds since 2018-01-01
             us.append(_read_range(f["u"], (0, slice(None)), ie))           # (10 layers, cells) m/s
             vs.append(_read_range(f["v"], (0, slice(None)), ie))
             ss.append(_read_range(f["salinity"], (0, slice(None)), inod))  # (10 layers, nodes) PSU
+            ts.append(_read_range(f["temp"], (0, slice(None)), inod))      # (10 layers, nodes) °C
             zeta_all = f["zeta"][0, :]                    # whole-array chunk on S3 anyway (~1 MB)
             zn.append(zeta_all[inod])                     # water level at our nodes (m)
             ze.append(zeta_all[raw["_nv"]].mean(0))       # at cells = mean of their 3 corners
         raw.pop("_nv")
-        raw.update(times=np.array(times), u=np.array(us), v=np.array(vs), s=np.array(ss),
+        raw.update(times=np.array(times), u=np.array(us), v=np.array(vs), s=np.array(ss), temp=np.array(ts),
                    zeta=np.array(zn), zeta_e=np.array(ze))
         return raw
     except FetchError:
@@ -232,9 +233,14 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
     def ints(a, scale):
         return [None if np.isnan(x) else int(round(x * scale)) for x in a]
 
+    def deg_f(a):
+        """°C → whole °F (whole degrees keep the file small; plenty for fishing)."""
+        return [None if np.isnan(x) else int(round(x * 9 / 5 + 32)) for x in a]
+
     # Bottom layer and surface salinity (index 9 / 0 of the 10 layers).
     bot_u, bot_v = sq(raw["u"][:, -1, :]), sq(raw["v"][:, -1, :])
     bot_s, top_s = sq(raw["s"][:, -1, :], False), sq(raw["s"][:, 0, :], False)
+    bot_t, top_t = sq(raw["temp"][:, -1, :], False), sq(raw["temp"][:, 0, :], False)
 
     # Fixed depths. Each level lists only squares that are ever that deep (keeps the file small).
     levels, level_data = [], []
@@ -246,12 +252,13 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
         u = sq(at_depth(raw["u"], raw["sig_e"], total_e, d))[:, sel]
         v = sq(at_depth(raw["v"], raw["sig_e"], total_e, d))[:, sel]
         s = sq(at_depth(raw["s"], raw["sig_n"], total_n, d), False)[:, sel]
+        tc = sq(at_depth(raw["temp"], raw["sig_n"], total_n, d), False)[:, sel]
         # A square that is dry at this depth THIS hour (tide too low) → null, even if a
         # few model points inside it were deep enough. Use the square's average column.
         dry = col_m[:, sel] * FT_PER_M < ft
-        u[dry], v[dry], s[dry] = np.nan, np.nan, np.nan
+        u[dry], v[dry], s[dry], tc[dry] = np.nan, np.nan, np.nan, np.nan
         levels.append({"ft": ft, "cells": sel.tolist()})
-        level_data.append((u, v, s))
+        level_data.append((u, v, s, tc))
 
     times = [datetime(2018, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=float(t)) for t in raw["times"]]
     frames = []
@@ -259,9 +266,12 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
         frames.append({
             "t": utc_iso(t),
             "s0": ints(top_s[k], 1),                               # surface salinity, PSU
-            "bottom": {"u": ints(bot_u[k], MS_TO_KT10), "v": ints(bot_v[k], MS_TO_KT10), "s": ints(bot_s[k], 1)},
-            "levels": [{"u": ints(u[k], MS_TO_KT10), "v": ints(v[k], MS_TO_KT10), "s": ints(s[k], 1)}
-                       for (u, v, s) in level_data],
+            "tf0": deg_f(top_t[k]),                                # surface water temperature, °F
+            "bottom": {"u": ints(bot_u[k], MS_TO_KT10), "v": ints(bot_v[k], MS_TO_KT10), "s": ints(bot_s[k], 1),
+                       "tf": deg_f(bot_t[k])},
+            "levels": [{"u": ints(u[k], MS_TO_KT10), "v": ints(v[k], MS_TO_KT10), "s": ints(s[k], 1),
+                        "tf": deg_f(tc[k])}
+                       for (u, v, s, tc) in level_data],
         })
     wy, wx = np.divmod(water, nx)
     data = {
@@ -272,7 +282,7 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
         "cells": {"ix": wx.tolist(), "iy": wy.tolist(),
                   "max_depth_ft": [None if np.isnan(x) else int(round(x)) for x in max_col_ft]},
         "levels": levels,                       # [{"ft": 5, "cells": [indexes into cells]}, ...]
-        "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)"},
+        "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)", "tf": "°F (whole degrees)"},
         "frames": frames,
     }
     return data, warning

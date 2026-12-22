@@ -59,12 +59,12 @@ def test_shape(parsed):
     assert len(data["frames"]) == 3
     for f in data["frames"]:
         assert f["t"].endswith("Z")
-        assert len(f["s0"]) == n
-        assert len(f["bottom"]["u"]) == len(f["bottom"]["v"]) == len(f["bottom"]["s"]) == n
+        assert len(f["s0"]) == len(f["tf0"]) == n
+        assert len(f["bottom"]["u"]) == len(f["bottom"]["v"]) == len(f["bottom"]["s"]) == len(f["bottom"]["tf"]) == n
         assert len(f["levels"]) == len(data["levels"])
         for lv, meta in zip(f["levels"], data["levels"]):
             m = len(meta["cells"])
-            assert len(lv["u"]) == len(lv["v"]) == len(lv["s"]) == m
+            assert len(lv["u"]) == len(lv["v"]) == len(lv["s"]) == len(lv["tf"]) == m
 
 
 def test_levels_only_list_deep_enough_cells(parsed):
@@ -85,6 +85,8 @@ def test_values_plausible(parsed):
             assert kt10.max() < 90                                        # < 9 kt
             sal = [s for s in lv["s"] if s is not None]
             assert sal and min(sal) >= 0 and max(sal) <= 36               # PSU range of fresh…ocean
+            tf = [t for t in lv["tf"] if t is not None]
+            assert tf and 32 <= min(tf) and max(tf) <= 80                 # °F, liquid water in our river
 
 
 def test_bottom_is_saltier_than_surface(parsed):

@@ -18,6 +18,7 @@ from pipeline.sources import (
     tides_astoria,
     tides_cape_disappointment,
     tides_hammond,
+    water_temp_mott_basin,
     waves_buoys,
     wind_forecast_nws,
     wind_live,
@@ -36,6 +37,7 @@ SOURCES = [
     bar_status_uscg,
     bar_forecast_nws,
     waves_buoys,
+    water_temp_mott_basin,
     currents_sscofs,
     currents_depth_sscofs,   # after the surface map so a slow/failed read can't delay it
     fish_buoy10_odfw,

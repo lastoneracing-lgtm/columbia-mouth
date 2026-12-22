@@ -316,13 +316,13 @@ and limits. Quirks and request details below apply to all three.
 
 ---
 
-## `currents_depth_sscofs`: NOAA SSCOFS model, currents + salinity below the surface
+## `currents_depth_sscofs`: NOAA SSCOFS model, currents + salinity + temperature below the surface
 - **Module:** `pipeline/sources/currents_depth_sscofs.py`. Same model, run finder, file reader and 300 m grid as
   `currents_sscofs` (imports its helpers, so both maps line up square-for-square). Not archived (`ARCHIVE_DAILY = False`).
 - **Why separate:** ~6x the data. The phone downloads it only when Chris picks a depth or Salinity, and if this
   read fails the surface map is unaffected.
 - **Reads per hour (byte ranges):** `u[0, :, idx]`, `v[0, :, idx]` all **10 sigma layers** on model cells,
-  `salinity[0, :, idx]` (10 layers, PSU) on nodes, whole `zeta[0, :]` (one ~1 MB chunk). Grid once: `nv` (cell →
+  `salinity[0, :, idx]` (10 layers, PSU) and `temp[0, :, idx]` (10 layers, °C) on nodes, whole `zeta[0, :]` (one ~1 MB chunk). Grid once: `nv` (cell →
   3 corner nodes), `h`, `siglay` (10 × nodes, layer depth as a fraction of the water column, negative = down).
   Cells have no `siglay`/`h` of their own, so they use the mean of their 3 corners. A full run reads ~1 GB and
   takes ~2 min on a good connection. Reused (not re-read) when the published file has the same `cycle`.

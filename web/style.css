@@ -102,6 +102,7 @@ pre.raw { white-space: pre-wrap; font-size: 0.75rem; color: var(--muted); backgr
 .curctl input[type=range] { flex: 1; }
 .curctl select { background: #0f1c27; color: var(--text); border: 1px solid #1f3343; border-radius: 6px; padding: 5px 6px; font-size: 0.9rem; margin-left: 4px; }
 .curctl label { white-space: nowrap; }
+#curmode .chip { padding: 5px 9px; font-size: 0.85rem; }   /* 3 buttons + depth menu fit one phone row */
 .curprof { margin-top: 6px; border-collapse: collapse; font-size: 0.85rem; }
 .curprof td { padding: 1px 10px 1px 0; }
 .curctl button { background: #1f3343; color: var(--text); border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.9rem; }

@@ -1,4 +1,4 @@
-"""Build tests/fixtures/sscofs_depth_subset.npz from a REAL SSCOFS run (all 10 layers + salinity).
+"""Build tests/fixtures/sscofs_depth_subset.npz from a REAL SSCOFS run (all 10 layers + salinity + temperature).
 
 Reads 3 forecast hours of the newest run with the depth source's own fetch(), then keeps
 every 4th model cell and corner (node) so the fixture stays small but is genuine model
@@ -26,7 +26,7 @@ out = {
     "u": raw["u"][:, :, E], "v": raw["v"][:, :, E], "zeta_e": raw["zeta_e"][:, E],
     # per model corner (node)
     "lon": raw["lon"][N], "lat": raw["lat"][N], "h": raw["h"][N], "sig_n": raw["sig_n"][:, N],
-    "s": raw["s"][:, :, N], "zeta": raw["zeta"][:, N],
+    "s": raw["s"][:, :, N], "temp": raw["temp"][:, :, N], "zeta": raw["zeta"][:, N],
 }
 np.savez_compressed(config.FIXTURES_DIR / "sscofs_depth_subset.npz",
                     **{k: (v.astype(np.float32) if v.dtype == np.float64 and k != "times" else v)

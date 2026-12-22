@@ -404,7 +404,8 @@ function renderCurrents(env) {
           c === "surface" ? "Surface" : c === "bottom" ? "Bottom" : c + " ft down"}</option>`).join("")}</select></label>
       <span class="chips" id="curmode" style="margin-top:0">
         <button class="chip${CURUI.mode === "current" ? " on" : ""}" data-v="current">Current</button>
-        <button class="chip${CURUI.mode === "salinity" ? " on" : ""}" data-v="salinity">Salinity</button></span>
+        <button class="chip${CURUI.mode === "salinity" ? " on" : ""}" data-v="salinity">Salinity</button>
+        <button class="chip${CURUI.mode === "temp" ? " on" : ""}" data-v="temp">Temp</button></span>
     </div>
     <div class="legend" id="curlegend"></div>
     <div class="small" id="curinfo" style="margin-top:6px">Tap the map for speed at a spot.</div>
@@ -412,7 +413,8 @@ function renderCurrents(env) {
       It's a model, so check it against what you see. <b>Depth</b> shows the current that far below the surface
       (dark squares are too shallow; <b>Bottom</b> is the deepest model layer). Near the mouth the salty ocean water slides in
       along the bottom, so the bottom often turns to flood while the surface is still ebbing. <b>Salinity</b> shows where that
-      salt water is: dark = river water, bright = ocean water.</p>`;
+      salt water is: dark = river water, bright = ocean water. <b>Temp</b> is the model's water temperature
+      (colors stretch to that depth's range, so check the legend).</p>`;
 
   const canvas = document.getElementById("curmap");
   const slider = document.getElementById("curslider");
@@ -439,7 +441,7 @@ function renderCurrents(env) {
 }
 
 /* True when the chosen view needs the below-surface file (any depth, or salinity at all). */
-function needsDepth() { return CURUI.depth !== "surface" || CURUI.mode === "salinity"; }
+function needsDepth() { return CURUI.depth !== "surface" || CURUI.mode !== "current"; }   // any depth, or Salinity/Temp
 
 /* Download currents_depth_sscofs.json if needed: once per surface model run. */
 async function ensureDepthLayer() {
@@ -457,6 +459,7 @@ async function ensureDepthLayer() {
     const byXY = new Map(d.cells.ix.map((ix, k) => [d.cells.iy[k] * d.grid.nx + ix, k]));
     const dk = Int32Array.from(CUR.d.cells.ix, (ix, k) => byXY.get(CUR.d.cells.iy[k] * CUR.d.grid.nx + ix) ?? -1);
     CURD = { env, d, frameByT, pos, dk };
+    if (LATEST && LATEST.mott) renderWaterTemp(LATEST.mott, LATEST.buoys);   // adds the model cross-check
   }
   drawCurrents();
 }
@@ -471,19 +474,19 @@ function layerAt(k) {
     if (i != null) { df = CURD.d.frames[i]; j = CURD.dk[k]; }
   }
   if (CURUI.depth === "surface") {
-    return { u: f.u[k], v: f.v[k], s: df ? df.s0[j] : null };
+    return { u: f.u[k], v: f.v[k], s: df ? df.s0[j] : null, tf: df && df.tf0 ? df.tf0[j] : null };
   }
   if (!df) return null;
   if (CURUI.depth === "bottom") {
     const b = df.bottom;
-    return b.u[j] == null ? null : { u: b.u[j] * KT10_TO_CMS, v: b.v[j] * KT10_TO_CMS, s: b.s[j] };
+    return b.u[j] == null ? null : { u: b.u[j] * KT10_TO_CMS, v: b.v[j] * KT10_TO_CMS, s: b.s[j], tf: b.tf ? b.tf[j] : null };
   }
   const li = CURD.d.levels.findIndex(lv => lv.ft === CURUI.depth);
   if (li < 0) return null;
   const p = CURD.pos[li].get(j);
   if (p == null) return null;                                    // never this deep here
   const L = df.levels[li];
-  return L.u[p] == null ? null : { u: L.u[p] * KT10_TO_CMS, v: L.v[p] * KT10_TO_CMS, s: L.s[p] };
+  return L.u[p] == null ? null : { u: L.u[p] * KT10_TO_CMS, v: L.v[p] * KT10_TO_CMS, s: L.s[p], tf: L.tf ? L.tf[p] : null };
 }
 
 /* Salinity → color: dark purple (fresh river water) → teal → bright yellow (ocean, ~32 PSU). */
@@ -496,6 +499,37 @@ function salColor(s) {
   }
   return "rgb(253,231,37)";
 }
+/* Temperature colors: blue (coldest shown) → cyan → green → yellow → red (warmest shown).
+   The range is stretched to the chosen depth's coldest/warmest over the whole model run, because
+   in winter the whole river may span only a few degrees; the legend shows the actual numbers. */
+const TEMP_STOPS = [[0, [49, 54, 149]], [0.25, [69, 117, 180]], [0.5, [116, 196, 118]], [0.75, [254, 224, 76]], [1, [215, 48, 39]]];
+function tempColor(tf, lo, hi) {
+  const x = Math.max(0, Math.min(1, (tf - lo) / (hi - lo || 1)));
+  for (let i = 1; i < TEMP_STOPS.length; i++) {
+    const [x1, c1] = TEMP_STOPS[i], [x0, c0] = TEMP_STOPS[i - 1];
+    if (x <= x1) { const t = (x - x0) / (x1 - x0); return `rgb(${c0.map((c, n) => Math.round(c + t * (c1[n] - c))).join(",")})`; }
+  }
+  return "rgb(215,48,39)";
+}
+let TEMP_RANGE = { key: null, lo: 0, hi: 1 };   // cached per (model run, depth) so colors don't shift while scrubbing
+function tempRange() {
+  const key = `${CURD.d.cycle}|${CURUI.depth}`;
+  if (TEMP_RANGE.key === key) return TEMP_RANGE;
+  const saved = CUR.frame, all = [];
+  CUR.d.frames.forEach((_, i) => {                 // every hour of the run at this depth
+    CUR.frame = i;
+    CUR.d.cells.ix.forEach((_, k) => { const L = layerAt(k); if (L && L.tf != null) all.push(L.tf); });
+  });
+  CUR.frame = saved;
+  all.sort((a, b) => a - b);
+  // 2nd–98th percentile, not min/max: a few odd shallow side-bay squares would otherwise squash
+  // the colors for the whole river into a couple of shades.
+  let lo = all.length ? all[Math.floor(all.length * 0.02)] : 40, hi = all.length ? all[Math.floor(all.length * 0.98)] : 60;
+  if (hi - lo < 4) { const m = (hi + lo) / 2; lo = Math.floor(m - 2); hi = Math.ceil(m + 2); }   // at least 4 °F wide
+  TEMP_RANGE = { key, lo, hi };
+  return TEMP_RANGE;
+}
+
 function depthLabel() { return CURUI.depth === "surface" ? "surface" : CURUI.depth === "bottom" ? "bottom" : `${CURUI.depth} ft down`; }
 
 /* Signed along-channel speed in knots for cell k in frame f: + ebb, − flood. */
@@ -531,6 +565,12 @@ function drawCurrents() {
     if (CURUI.mode === "salinity") {                            // salinity mode: color = how salty
       if (L.s == null) return;
       ctx.fillStyle = salColor(L.s); ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
+      return;
+    }
+    if (CURUI.mode === "temp") {                                // temp mode: color = water temperature
+      if (L.tf == null) return;
+      const r = tempRange();
+      ctx.fillStyle = tempColor(L.tf, r.lo, r.hi); ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
       return;
     }
     const a = alongKt(f, k);
@@ -592,6 +632,11 @@ function drawCurrents() {
     const sal = d.cells.ix.map((_, k) => layerAt(k)).filter(L => L && L.s != null).map(L => L.s);
     const pct = test => Math.round(100 * sal.filter(test).length / Math.max(1, sal.length));
     summary = `${depthLabel()} salinity · ${pct(x => x < 5)}% river water (<5) · ${pct(x => x >= 25)}% ocean water (≥25)`;
+  } else if (CURUI.mode === "temp") {
+    const tf = d.cells.ix.map((_, k) => layerAt(k)).filter(L => L && L.tf != null).map(L => L.tf);
+    tf.sort((a, b) => a - b);
+    summary = tf.length ? `${depthLabel()} water temp · mostly ${tf[Math.floor(tf.length * 0.05)]}–${tf[Math.floor(tf.length * 0.95)]}°F`
+                        : "no temperature in this data yet (next model run)";
   } else {
     const vals = d.cells.ix.map((_, k) => alongKt(f, k)).filter(a => a != null);
     const maxEbb = Math.max(0, ...vals), maxFlood = Math.max(0, ...vals.map(a => -a));
@@ -599,9 +644,13 @@ function drawCurrents() {
     summary = `${depthLabel()} · max ebb ${maxEbb.toFixed(1)} kt · max flood ${maxFlood.toFixed(1)} kt · ${pctEbb}% of moving water ebbing`;
   }
   document.getElementById("curtime").textContent = `${fmtDayTime(f.t)}${rel} · ${summary}`;
+  const tr = CURUI.mode === "temp" && CURD ? tempRange() : null;
   legend.innerHTML = CURUI.mode === "salinity"
     ? `<span>river (0)</span><span style="flex:1;max-width:160px;height:12px;border-radius:2px;background:linear-gradient(90deg,${
         [0, 8, 16, 24, 32].map(salColor).join(",")})"></span><span>ocean (32 PSU)</span>`
+    : CURUI.mode === "temp"
+    ? `<span>${tr ? tr.lo : "?"}°F</span><span style="flex:1;max-width:160px;height:12px;border-radius:2px;background:linear-gradient(90deg,${
+        [0, 0.25, 0.5, 0.75, 1].map(x => tempColor(x, 0, 1)).join(",")})"></span><span>${tr ? tr.hi : "?"}°F</span>`
     : `<span><i style="background:#e53935"></i>ebb (out)</span><span><i style="background:#1e88e5"></i>flood (in)</span>
        <span><i style="background:#ffd54f"></i>reversal line</span>`;
 }
@@ -627,7 +676,8 @@ function currentsTap(ev, canvas) {
     const toward = (Math.atan2(L.u, L.v) * 180 / Math.PI + 360) % 360;        // compass direction flowing TOWARD
     const a = alongKt(f, k);
     html = `<b>${kt.toFixed(1)} kt</b> toward ${Math.round(toward)}° (${depthLabel()}) · ` +
-      `${a > 0.1 ? "ebbing" : a < -0.1 ? "flooding" : "near slack"}` + (L.s != null ? ` · salinity ${L.s}` : "");
+      `${a > 0.1 ? "ebbing" : a < -0.1 ? "flooding" : "near slack"}` + (L.s != null ? ` · salinity ${L.s}` : "") +
+      (L.tf != null ? ` · ${L.tf}°F` : "");
   }
   if (depthFt != null) html += ` · model depth ~${depthFt} ft (mean sea level)`;
   info.innerHTML = html + currentsProfile(k);
@@ -636,7 +686,7 @@ function currentsTap(ev, canvas) {
 /* Small top-to-bottom table for the tapped square: along-channel speed and salinity every 10 ft.
    Only when the below-surface file is loaded (pick any depth or Salinity once to load it). */
 function currentsProfile(k) {
-  if (!CURD) return `<div class="muted small">Pick a depth or Salinity to also see a top-to-bottom profile here.</div>`;
+  if (!CURD) return `<div class="muted small">Pick a depth, Salinity or Temp to also see a top-to-bottom profile here.</div>`;
   const saved = CURUI.depth, rows = [];
   for (const c of ["surface", 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, "bottom"]) {
     CURUI.depth = c;                                          // reuse layerAt() for each depth
@@ -644,7 +694,7 @@ function currentsProfile(k) {
     if (!L || L.u == null) continue;
     const a = alongKt(null, k);
     rows.push(`<tr><td>${depthLabel()}</td><td style="color:${a >= 0 ? "#ef9a9a" : "#90caf9"}">${a >= 0 ? "+" : ""}${a.toFixed(1)} kt ${
-      a > 0.1 ? "ebb" : a < -0.1 ? "flood" : "slack"}</td><td>${L.s != null ? L.s + " PSU" : ""}</td></tr>`);
+      a > 0.1 ? "ebb" : a < -0.1 ? "flood" : "slack"}</td><td>${L.s != null ? L.s + " PSU" : ""}</td><td>${L.tf != null ? L.tf + "°F" : ""}</td></tr>`);
   }
   CURUI.depth = saved;
   return rows.length ? `<table class="curprof">${rows.join("")}</table>` : "";
@@ -909,7 +959,7 @@ function renderFish(b10, bon) {
 // so we can grade the app against reality later. Unsent entries wait in a local
 // queue and retry automatically.
 
-const APP_VERSION = "stage7-2";
+const APP_VERSION = "stage7-3";
 let LATEST = {};                         // newest loaded data from every source (set in refresh())
 const LOG = { wind: null, windFrom: "", chop: "", counts: { chinook_kept: 0, chinook_released: 0, coho_kept: 0, coho_released: 0 }, built: false };
 
@@ -1006,6 +1056,9 @@ function buildSnapshot(lat, lon) {
     if (L.tides && L.tides.data) snap.tide_astoria = L.tides.data.latest;
     if (L.cape && L.cape.data) snap.tide_cape = L.cape.data.latest;
     if (L.pw && L.pw.data) snap.flow = { net: L.pw.data.net_flow, now: L.pw.data.latest };
+    if (L.mott && L.mott.data) snap.water_temp_mott = L.mott.data.latest;      // measured river temp (Mott Basin)
+    if (L.buoys && L.buoys.data) snap.water_temp_buoys = L.buoys.data.buoys.filter(b => b.latest && b.latest.water_temp_f != null)
+      .map(b => ({ id: b.id, f: b.latest.water_temp_f }));
     if (lat != null && L.currents && L.currents.data) {
       const d = L.currents.data, g = d.grid;
       const ix = Math.floor((lon - g.west) / g.dlon), iy = Math.floor((lat - g.south) / g.dlat);
@@ -1192,6 +1245,63 @@ function flowChart(points) {
     <div class="muted small">Flow at Port Westward, last 30 h (swings with the tide)</div>`;
 }
 
+// ---------- Water temperature card ----------------------------------------------
+// Measured: SATURN-04 in Mott Basin (in-river, ~1 ft down, by Tongue Point) and the ocean buoys.
+// Model by depth lives on the currents card (Temp button); here we point to it and, if that
+// data is already loaded, show the model's surface value at Mott Basin as a cross-check.
+
+function tempSpark(series) {                       // 48 h line, °F, with min/max labels
+  if (!series || series.length < 2) return "";
+  const W = 220, H = 44;
+  const pts = series.map(p => [new Date(p.t).getTime(), p.temp_f]);
+  const t1 = Date.now(), t0 = t1 - 48 * 3600e3;    // fixed 48 h window so gaps show as gaps
+  const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const x = t => Math.max(0, (t - t0) / (t1 - t0)) * W;
+  const y = v => H - 4 - (v - lo) / (hi - lo || 1) * (H - 8);
+  let path = "", prev = null;
+  for (const [t, v] of pts) {                      // break the line across gaps longer than 1 h
+    path += `${prev == null || t - prev > 3600e3 ? "M" : "L"}${x(t).toFixed(1)},${y(v).toFixed(1)}`;
+    prev = t;
+  }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="last 48 hours">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#0b1620" rx="4"/>
+    <path d="${path}" fill="none" stroke="#4fc3f7" stroke-width="2"/></svg>
+    <div class="muted small">Last 48 h: ${lo}–${hi}°F (gaps = station not reporting)</div>`;
+}
+
+function renderWaterTemp(mott, buoys) {
+  const body = document.querySelector("#card-watertemp .card-body");
+  let html = "";
+  if (mott && mott.data) {
+    const d = mott.data, L = d.latest;
+    let model = "";
+    if (CURD && CUR) {                              // model surface temp at the station's grid square
+      const g = CUR.d.grid, ix = Math.floor((d.lon - g.west) / g.dlon), iy = Math.floor((d.lat - g.south) / g.dlat);
+      const k = CUR.d.cells.ix.findIndex((x, i) => x === ix && CUR.d.cells.iy[i] === iy);
+      const target = new Date(L.t).getTime();
+      let best = null;
+      CURD.d.frames.forEach(f => { if (best == null || Math.abs(new Date(f.t) - target) < Math.abs(new Date(best.t) - target)) best = f; });
+      const j = k >= 0 ? CURD.dk[k] : -1;
+      if (best && j >= 0 && best.tf0 && best.tf0[j] != null && Math.abs(new Date(best.t) - target) < 2 * 3600e3)
+        model = `<div class="muted small">Model surface there at that time: ${best.tf0[j]}°F</div>`;
+    }
+    html += `${statusBanner(mott)}<div class="sub">In the river · ${esc(d.place)}</div>
+      <div><span class="big">${L.temp_f}°F</span> at ~${d.depth_ft} ft down${L.salinity != null ? ` · salinity ${L.salinity}` : ""}</div>
+      <div class="muted small">${ago(L.t)} · ${esc(d.station)} research station (CMOP / CRITFC)</div>
+      ${model}${tempSpark(d.series)}`;
+  } else {
+    html += statusBanner(mott) || `<div class="banner error">Unavailable: no Mott Basin data</div>`;
+  }
+  if (buoys && buoys.data) {
+    const rows = buoys.data.buoys.filter(b => b.latest && b.latest.water_temp_f != null)
+      .map(b => `<div>${esc(b.name)}: <b>${b.latest.water_temp_f}°F</b> <span class="muted small">${ago(b.latest.t)}</span></div>`).join("");
+    if (rows) html += `<div class="sub">Ocean side (buoy surface)</div>${rows}`;
+  }
+  html += `<p class="muted small">Measured readings are near the surface only. For temperature <b>by depth</b> anywhere
+    from the bar to Tongue Point, use the currents card's <b>Temp</b> button (NOAA model).</p>`;
+  body.innerHTML = html;
+}
+
 // ---------- Status view ---------------------------------------------------------
 
 function renderStatus(status) {
@@ -1234,19 +1344,21 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, windfc, uscg, barfc, buoys, currents, b10, bonfish, tides, cape, hammond, pw, bon, status] = await Promise.all([
+  const [wind, windfc, uscg, barfc, buoys, currents, b10, bonfish, tides, cape, hammond, pw, bon, status, mott] = await Promise.all([
     loadJson("wind_live"), loadJson("wind_forecast_nws"),
     loadJson("bar_status_uscg"), loadJson("bar_forecast_nws"), loadJson("waves_buoys"),
     loadJson("currents_sscofs"), loadJson("fish_buoy10_odfw"), loadJson("fish_bonneville_dart"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
+    loadJson("water_temp_mott_basin"),
   ]);
   // Keep everything just loaded, so a field-log entry can record what the app showed.
-  LATEST = { wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, b10 };
+  LATEST = { wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, b10, mott };
   renderWind(wind);
   renderWindForecast(windfc, wind);
   renderBar(uscg, barfc, buoys);
   renderCurrents(currents);
+  renderWaterTemp(mott, buoys);
   renderDepth(cape, tides);                 // tide-adjusted depth uses the two live tide gauges
   renderFish(b10, bonfish);
   renderTides(tides, "#card-tides");
