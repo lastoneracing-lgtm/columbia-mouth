@@ -1,0 +1,42 @@
+/* Shared styles for the layout concepts. Each concept adds its own look on top
+   (A = light/high-contrast for sun, B and C = dark). */
+* { box-sizing: border-box; }
+html, body { margin: 0; -webkit-text-size-adjust: 100%; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.small { font-size: 0.82rem; }
+.muted { opacity: 0.65; }
+
+/* Bottom sheet (mode picker, regs, ID, fish on) */
+#sheet { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+#sheet .sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.45); opacity: 0; transition: opacity .2s; }
+#sheet .sheet-card { position: absolute; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow: auto;
+  background: #fff; color: #111; border-radius: 18px 18px 0 0; padding: 8px 18px 28px; transform: translateY(100%); transition: transform .25s; }
+#sheet.open { pointer-events: auto; }
+#sheet.open .sheet-bg { opacity: 1; }
+#sheet.open .sheet-card { transform: none; }
+.sheet-grab { width: 40px; height: 5px; border-radius: 3px; background: #ccc; margin: 4px auto 10px; }
+#sheet h3 { margin: 4px 0 12px; }
+.mode-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 12px; margin-bottom: 6px;
+  border: 1px solid #ddd; border-radius: 12px; background: #fafafa; font-size: 1.05rem; text-align: left; }
+.mode-row.on { border-color: #1565c0; background: #e3f2fd; font-weight: 600; }
+.mode-row[disabled] { opacity: 0.5; }
+.mode-row .mi { font-size: 1.5rem; } .mode-row .mr { margin-left: auto; font-size: 0.8rem; color: #555; }
+.sample { display: inline-block; background: #fff3cd; color: #7a5b00; font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.05em; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px; }
+.reg-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.reg-row span { color: #555; text-align: right; }
+.btn { border: 1px solid #ccc; background: #f4f4f4; border-radius: 10px; padding: 10px 14px; margin: 4px 4px 0 0; }
+.btn.primary { background: #1565c0; border-color: #1565c0; color: #fff; }
+.btn.wide { display: block; width: 100%; margin-top: 14px; padding: 13px; font-weight: 600; }
+.chips { margin-top: 10px; }
+.idgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.idcard { border: 1px solid #e4e4e4; border-radius: 12px; padding: 8px; font-size: 0.88rem; }
+.idcard ul { margin: 4px 0 0; padding-left: 18px; }
+.ph { height: 80px; border-radius: 8px; background: repeating-linear-gradient(45deg, #eee, #eee 8px, #f7f7f7 8px, #f7f7f7 16px);
+  display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.8rem; margin-bottom: 6px; }
+.ph.short { height: 50px; }
+
+/* Concept switcher strip at the very top (mockups only) */
+.concept-bar { font-size: 0.75rem; padding: 4px 10px; background: #000; color: #bbb; display: flex; gap: 10px; }
+.concept-bar a { color: #fff; } .concept-bar a.on { color: #ffd54f; font-weight: 700; }

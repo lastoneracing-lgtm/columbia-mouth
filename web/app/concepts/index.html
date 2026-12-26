@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Columbia Mouth · layout concepts</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { background: #f2f4f7; color: #111; padding: 16px; max-width: 560px; margin: 0 auto; }
+  a.card { display: block; background: #fff; border-radius: 14px; padding: 14px; margin: 10px 0; color: inherit; text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  a.card b { font-size: 1.1rem; } a.card p { margin: 4px 0 0; color: #444; font-size: 0.93rem; }
+  .note { background: #fff3cd; border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; }
+</style>
+</head>
+<body>
+<h2 style="margin:4px 0">Layout concepts · salmon mode</h2>
+<p class="note">Rough mockups for picking a direction, not finished screens. They use a <b>frozen copy of real data from
+Sat Dec 26, 12:51 PM</b> (gale warning, bar restricted), so every screen acts as if it's that moment. The "how fishable" colors in
+Plan are placeholder scoring. Each concept has <b>On the water</b> and <b>Plan</b> (pick a day), the fishing-type picker (tap
+"🐟 Salmon ▾"; it remembers your choice), <b>Regs</b> with an "Identify your catch" button, and a <b>Fish on</b> button.</p>
+<a class="card" href="a.html"><b>A · Dashboard</b><p>Light, high-contrast tiles for reading in sun. Big "right now" numbers
+  (current, tide, wind on the river), next 6 hours, then bar / weather / water cards. Plan: a verdict for the day, colored
+  daylight hours, tide chart, bar ebbs.</p></a>
+<a class="card" href="b.html"><b>B · Map first</b><p>Dark. The currents map is the main screen with live wind arrows and your spot;
+  drag the time slider to see the next 12 hours. Key numbers sit underneath. Plan: the same map scrubbed through the chosen day,
+  with a fishability strip on the slider.</p></a>
+<a class="card" href="c.html"><b>C · Timeline</b><p>Dark. The day as a list of hours, read top to bottom like a tide table: tide,
+  current direction, wind, sky. Slack, high/low tide, sunset and bar ebbs drop in between the hours. Plan: first light to last
+  light with the best window outlined.</p></a>
+<p class="small muted">Open these on your phone. Mixing is fine: "A's top with C's list" is a perfectly good answer.</p>
+</body>
+</html>

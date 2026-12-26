@@ -166,3 +166,16 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   and labeled folklore. New/full moon dates are framed around tides, which do matter.
 - No barometer forecast (NWS grid has none). Observed trend only, for now.
 - Field-log snapshot adds weather, moon/daylight/solunar state and UV. APP_VERSION stage7-4.
+
+## 2026-12-26: Plan for the polished app (Stage 8)
+- Chris's plan, agreed: keep the current app as the **data engine + workbench/status view**, and build the polished app
+  separately on top of the same data files. It lives in the **same repo** at `web/app/` (same data, same deploy, shape
+  changes updated in one commit), served at `/columbia-mouth/app/`.
+- **Mode-driven app:** the user picks a fishing type (salmon now; crabbing, clamming, jetty/rockfish later), remembered on
+  the phone, and the layout and data shown change with it. Two views: **On the water** (main) and **Plan** (the night
+  before: go/no-go, where to start, best window). Regulations + "identify your catch" will be added.
+- **Layout first, data later:** three rough concepts in `web/app/concepts/` (A dashboard, B map-first, C timeline) using a
+  **frozen copy of real data** (`web/app/frozen/`, captured 2026-12-26 20:51Z) instead of fake numbers, so layouts meet real
+  edge cases and connecting live data later is a path change (`../frozen/` → `../../data/`) plus the real clock.
+- The Plan "fishability" score in `concepts/shared.js` is a placeholder (wind, gale warnings, rain, late flood). To be
+  designed with Chris and checked against the field log before it's trusted.

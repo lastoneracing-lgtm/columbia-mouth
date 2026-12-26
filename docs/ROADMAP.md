@@ -13,6 +13,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 4b | Currents below the surface: depth selector (Surface, 5–100 ft, Bottom), salinity view, tap → top-to-bottom profile. Separate source `currents_depth_sscofs`, loaded only when used | **Done 2026-12-21** |
 | 4c | Water temperature: model temperature by depth (currents card **Temp**), Water temperature card with measured Mott Basin (SATURN-04) + ocean buoys, model-vs-measured line | **Done 2026-12-21** |
 | 4d | Weather card: now (KAST: temp, feels-like, humidity, dew point, barometer + 3 h/24 h trend, visibility, clouds), 48-h hourly strip + NWS text forecast, UV (EPA), sun & moon (+ solunar). Field-log snapshot records weather, moon and UV | **Done 2026-12-26** |
+| 8a | Polished app, step 1: three layout concepts (salmon mode) on frozen real data at `/app/concepts/`. Waiting on Chris's pick | **2026-12-26** |
 | 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish: ODFW Buoy 10 daily estimates (season stats, weekly catch/angler chart, recent days in season), Bonneville daily counts vs last year. WDFW Buoy 10 not available (site blocks scripts) | **Done 2026-12-19** (verify in-season behavior in Aug) |
 | 7 | **7a field log** (Log tab → private Google Sheet via Apps Script, GPS + auto snapshot, offline queue): **built 2026-12-19**, waiting on Chris's one-time script deploy. **7b accuracy scoring**: after real entries exist | 7a built |

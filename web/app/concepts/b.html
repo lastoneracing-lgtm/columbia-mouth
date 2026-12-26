@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept B · Map first</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Concept B: dark, map-first. The river map is the screen; numbers float on top / slide up from the bottom. */
+  body { background: #0b1620; color: #e8f0f5; overflow-x: hidden; }
+  header { position: absolute; top: 22px; left: 0; right: 0; z-index: 10; display: flex; gap: 8px; padding: 8px 10px; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  .glass { background: rgba(11,22,32,.82); backdrop-filter: blur(6px); border: 1px solid #22384a; border-radius: 22px; color: #fff; }
+  .modechip { padding: 7px 12px; font-weight: 700; }
+  .seg { margin-left: auto; display: flex; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 18px; font-weight: 600; color: #9fb3c2; }
+  .seg button.on { background: #4fc3f7; color: #0b1620; }
+  #mapwrap { position: relative; }
+  canvas { display: block; width: 100%; }
+  .alertchip { position: absolute; left: 10px; top: 70px; z-index: 9; padding: 6px 10px; font-size: 0.82rem; font-weight: 700;
+    border-radius: 12px; background: rgba(198,40,40,.92); }
+  .alertchip.b2 { top: 102px; background: rgba(239,108,0,.92); }
+  .timebar { padding: 8px 12px 4px; background: #0f1c27; }
+  .timebar .when { font-weight: 700; font-size: 1.05rem; }
+  .timebar input { width: 100%; }
+  .scorestrip { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 2px 0 4px; }
+  .scorestrip div { flex: 1; }
+  .legend { font-size: 0.75rem; color: #9fb3c2; display: flex; gap: 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+  .sheetb { background: #12222f; border-radius: 18px 18px 0 0; margin-top: -2px; padding: 8px 12px 110px; min-height: 40vh; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #35506a; margin: 2px auto 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile { background: #0b1620; border-radius: 12px; padding: 8px; }
+  .tile h4 { margin: 0; font-size: 0.68rem; color: #9fb3c2; text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-size: 1.45rem; font-weight: 800; }
+  .tile .v small { font-size: 0.78rem; font-weight: 600; color: #9fb3c2; }
+  .tile .s { font-size: 0.78rem; }
+  .ebb { color: #ef5350; } .flood { color: #64b5f6; }
+  .list { margin-top: 10px; }
+  .item { display: flex; justify-content: space-between; padding: 9px 2px; border-bottom: 1px solid #1f3343; font-size: 0.92rem; }
+  .item span:last-child { text-align: right; color: #cfe0ea; }
+  .sec { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: #7d97aa; margin: 14px 2px 2px; font-weight: 700; }
+  .fab { position: fixed; right: 14px; bottom: 78px; background: #43a047; color: #fff; border: 0; border-radius: 30px; padding: 14px 20px;
+    font-size: 1.1rem; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); z-index: 20; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #0b1620; border-top: 1px solid #22384a; display: flex; z-index: 15;
+    padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 8px 0 10px; font-size: 0.72rem; color: #7d97aa; }
+  nav.tabs button span { display: block; font-size: 1.25rem; }
+  nav.tabs button.on { color: #4fc3f7; font-weight: 700; }
+  .verdict { border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 1.15rem; margin-bottom: 8px; color: #fff; }
+  .days { display: flex; gap: 6px; margin: 6px 0 4px; }
+  .days button { flex: 1; border: 1px solid #2a4357; background: #0b1620; border-radius: 10px; padding: 6px; font-weight: 600; font-size: 0.82rem; color: #cfe0ea; }
+  .days button.on { background: #4fc3f7; color: #0b1620; border-color: #4fc3f7; }
+</style>
+</head>
+<body>
+<div class="concept-bar">Layout concepts: <a href="a.html">A · Dashboard</a><a href="b.html" class="on">B · Map</a><a href="c.html">C · Timeline</a><a href="index.html">about</a></div>
+<header>
+  <button class="glass modechip" id="modechip"></button>
+  <div class="glass seg"><button data-v="water" class="on">On the water</button><button data-v="plan">Plan</button></div>
+</header>
+<div id="mapwrap"><canvas id="map"></canvas><div id="alerts"></div></div>
+<div class="timebar">
+  <div id="days"></div>
+  <div class="when" id="when"></div>
+  <div class="scorestrip" id="scorestrip"></div>
+  <input type="range" id="slider" min="0" max="10" step="1">
+  <div class="legend"><span><i style="background:#e53935"></i>ebb (out)</span><span><i style="background:#1e88e5"></i>flood (in)</span>
+    <span><i style="background:#ffd54f"></i>turning line</span><span>● you</span><span>◼ wind kt</span></div>
+</div>
+<div class="sheetb"><div class="grab"></div><div id="sheetbody"></div></div>
+<button class="fab" id="fab" onclick="fishOn()">🐟 Fish on</button>
+<nav class="tabs">
+  <button class="on"><span>🗺️</span>Map</button>
+  <button onclick="sheet('<h3>Depth</h3><p>Tide-adjusted depth chart, same map style.</p>')"><span>📏</span>Depth</button>
+  <button onclick="sheet('<h3>Log</h3><p>Your catches, each with its conditions.</p>')"><span>📓</span>Log</button>
+  <button onclick="openRegs()"><span>📜</span>Regs</button>
+</nav>
+<script src="shared.js"></script>
+<script>
+let VIEW = "water", PLAN_DAY = 1, T = NOW;           // which view, which day, the time being shown
+const LANDMARKS = [["Cape D", 46.281, -124.046], ["Clatsop Spit", 46.226, -124.013], ["Hammond", 46.2017, -123.945],
+                   ["Megler Br", 46.217, -123.863], ["Astoria", 46.207, -123.768], ["Chinook", 46.270, -123.945]];
+
+/* Times the slider can show: On the water = now … +12 h; Plan = the chosen day's daylight, hourly. */
+function sliderTimes() {
+  const out = [];
+  if (VIEW === "water") { for (let h = 0; h <= 12; h++) out.push(Math.floor(NOW / 3600e3) * 3600e3 + h * 3600e3); out[0] = NOW; }
+  else { const d = dayStart(NOW, PLAN_DAY); for (let t = d + 5 * 3600e3; t <= d + 19 * 3600e3; t += 3600e3) if (isDay(t) || isDay(t + 3599e3)) out.push(t); }
+  return out;
+}
+
+/* Draw the currents map for time T (nearest model hour), plus wind badges and "you". */
+function drawMap() {
+  const d = D.currents_sscofs, canvas = document.getElementById("map");
+  if (!d) return;
+  // Map-first: the map fills ~55% of the screen height. If that's taller than the river's
+  // proportions allow at full width, zoom in and center on "you" (sides are cropped).
+  const g = d.grid, W = canvas.clientWidth, H = Math.round(Math.max(W * g.ny / g.nx, window.innerHeight * 0.55)), dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + "px";
+  const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
+  const cw = H / g.ny, ch = cw;                                   // square 300 m cells
+  const spotX = (SPOT.lon - g.west) / g.dlon * cw;
+  const ox = Math.max(Math.min(W / 2 - spotX, 0), W - g.nx * cw);  // horizontal offset, kept inside the map
+  const X = ix => ox + ix * cw, Y = iy => H - (iy + 1) * ch;
+  const lx = lon => ox + (lon - g.west) / g.dlon * cw, ly = lat => H - (lat - g.south) / g.dlat * ch;
+  let fi = 0; d.frames.forEach((f, i) => { if (Math.abs(Date.parse(f.t) - T) < Math.abs(Date.parse(d.frames[fi].t) - T)) fi = i; });
+  const f = d.frames[fi];
+  ctx.fillStyle = "#0b1620"; ctx.fillRect(0, 0, W, H);
+  const along = k => { const a = d.cells.seaward_deg[k] * Math.PI / 180; return f.u[k] == null ? null : (f.u[k] * Math.sin(a) + f.v[k] * Math.cos(a)) / 51.444; };
+  const vals = d.cells.ix.map((_, k) => along(k));
+  const lookup = new Map(d.cells.ix.map((ix, k) => [d.cells.iy[k] * g.nx + ix, k]));
+  d.cells.ix.forEach((ix, k) => {
+    const a = vals[k], iy = d.cells.iy[k];
+    ctx.fillStyle = "#16324a"; ctx.fillRect(X(ix), Y(iy), cw + 0.5, ch + 0.5);
+    if (a == null) return;
+    const s = Math.min(Math.abs(a) / 3, 1);
+    ctx.fillStyle = a >= 0 ? `rgba(229,57,53,${0.15 + 0.85 * s})` : `rgba(30,136,229,${0.15 + 0.85 * s})`;
+    ctx.fillRect(X(ix), Y(iy), cw + 0.5, ch + 0.5);
+  });
+  ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 2; ctx.beginPath();
+  d.cells.ix.forEach((ix, k) => {
+    const iy = d.cells.iy[k], a = vals[k]; if (a == null || Math.abs(a) < 0.25) return;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const n = lookup.get((iy + dy) * g.nx + ix + dx); if (n == null) continue;
+      const b = vals[n]; if (b == null || Math.abs(b) < 0.25 || Math.sign(a) === Math.sign(b)) continue;
+      if (dx) { ctx.moveTo(X(ix + 1), Y(iy)); ctx.lineTo(X(ix + 1), Y(iy) + ch); } else { ctx.moveTo(X(ix), Y(iy)); ctx.lineTo(X(ix) + cw, Y(iy)); }
+    }
+  });
+  ctx.stroke();
+  ctx.font = "11px sans-serif"; ctx.fillStyle = "#e8f0f5";
+  for (const [n, la, lo] of LANDMARKS) { ctx.fillText(n, lx(lo) + 4, ly(la) - 4); ctx.fillRect(lx(lo) - 1.5, ly(la) - 1.5, 3, 3); }
+  // Wind badges: live readings on the water (On the water) or the forecast for that hour (Plan).
+  const badges = VIEW === "water" && Math.abs(T - NOW) < 1800e3
+    ? windLive().filter(s => s.id !== "KAST" && s.lat).map(s => ({ lat: s.lat, lon: s.lon, kt: s.latest.speed_kt, deg: s.latest.dir_deg }))
+    : (D.wind_forecast_nws?.points || []).map(p => { const w = windFcAt(T, p.id); return w && { lat: p.lat, lon: p.lon, kt: w.speed_kt, deg: w.dir_deg }; }).filter(Boolean);
+  for (const b of badges) {
+    const x = lx(b.lon), y = ly(b.lat); if (x < 0 || x > W || y < 0 || y > H) continue;
+    const r = (b.deg + 180) * Math.PI / 180;                       // arrow points where the wind blows TO
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(5, 3); ctx.lineTo(-5, 3); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.fillRect(x + 7, y - 9, 26, 15); ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(Math.round(b.kt), x + 10, y + 2);
+  }
+  // You (GPS mock: the reference spot).
+  const yx = lx(SPOT.lon), yy = ly(SPOT.lat);
+  ctx.fillStyle = "rgba(79,195,247,.25)"; ctx.beginPath(); ctx.arc(yx, yy, 14, 0, 7); ctx.fill();
+  ctx.fillStyle = "#4fc3f7"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(yx, yy, 6, 0, 7); ctx.fill(); ctx.stroke();
+}
+
+function alertsHtml() {
+  let h = "", n = 0;
+  for (const a of (D.bar_forecast_nws?.alerts || []))
+    if (T >= Date.parse(a.onset) - 6 * 3600e3 && T < Date.parse(a.ends)) { h += `<div class="alertchip glass${n ? " b2" : ""}">⚠️ ${esc(a.event)}</div>`; n++; break; }
+  const b = D.bar_status_uscg?.latest;
+  if (VIEW === "water" && b?.restricted) h += `<div class="alertchip glass${n ? " b2" : ""}">🚧 Bar restricted</div>`;
+  return h;
+}
+
+function sheetHtml() {
+  const c = currentAt(T), turn = nextTurn(T), tide = tideAt(T), tide2 = tideAt(T + 1800e3);
+  const live = windLive().find(s => s.id === "3CLO3"), fc = windFcAt(T);
+  const useLive = VIEW === "water" && Math.abs(T - NOW) < 1800e3 && live;
+  let h = "";
+  if (VIEW === "plan") {
+    const win = bestWindow(dayStart(NOW, PLAN_DAY) + 12 * 3600e3), s = hourScore(T);
+    h += `<div class="verdict" style="background:${scoreColor(s.score)}">${fmtH(T)}: ${scoreWord(s.score)}${s.why.length ? ` <span style="font-weight:500;font-size:.85rem">· ${esc(s.why.join(", "))}</span>` : ""}</div>`;
+    if (win) h += `<div class="small" style="margin:-2px 2px 8px">Best window: <b>${fmtH(win.start)}–${fmtH(win.end)}</b> (mockup scoring)</div>`;
+  }
+  h += `<div class="tiles">
+    <div class="tile"><h4>Current</h4><div class="v ${c > 0 ? "ebb" : "flood"}">${c == null ? "?" : Math.abs(c).toFixed(1)}<small>kt</small></div>
+      <div class="s">${curWord(c)}${turn ? `<br>turns ${fmtT(turn.t)}` : ""}</div></div>
+    <div class="tile"><h4>Wind</h4><div class="v">${useLive ? Math.round(live.latest.speed_kt) : fc ? Math.round(fc.speed_kt) : "?"}<small>kt</small></div>
+      <div class="s">${useLive ? `${live.latest.dir_from} g${Math.round(live.latest.gust_kt || 0)}<br>live` : fc ? `${fc.dir_from} g${Math.round(fc.gust_kt)}<br>forecast` : ""}</div></div>
+    <div class="tile"><h4>Tide</h4><div class="v">${tide?.toFixed(1)}<small>ft</small></div><div class="s">${tide2 > tide ? "rising ↑" : "falling ↓"}<br>Hammond</div></div>
+  </div>`;
+  const bar = D.bar_status_uscg?.latest, ebb = (D.bar_forecast_nws?.ebbs || []).find(e => Date.parse(e.t) > T - 2 * 3600e3);
+  const wx = D.weather_now_kast?.latest, x = wxHour(T), sun = sunDay(T);
+  h += `<div class="sec">Bar</div>
+    ${VIEW === "water" && bar ? `<div class="item"><span>Coast Guard</span><span><b>${esc(bar.status)}</b> · ${esc(bar.recreational || "")}</span></div>` : ""}
+    ${ebb ? `<div class="item"><span>Ebb ${fmtT(Date.parse(ebb.t))}</span><span>${ebb.current_kt} kt · seas ${ebb.seas_min_ft}–${ebb.seas_max_ft} ft</span></div>` : ""}
+    <div class="sec">Weather</div>
+    ${VIEW === "water" && wx ? `<div class="item"><span>${wxEmoji(wx.text, null, isDay(NOW))} ${Math.round(wx.temp_f)}°F ${esc(wx.text)}</span><span>${wx.pressure_inhg} inHg ${esc(wx.pressure_trend)}</span></div>`
+      : x ? `<div class="item"><span>${wxEmoji(x.weather, x.sky_pct, isDay(T))} ${Math.round(x.temp_f)}°F</span><span>rain ${x.rain_chance_pct ?? 0}%</span></div>` : ""}
+    ${sun ? `<div class="item"><span>Sun</span><span>${fmtT(Date.parse(sun.sunrise))} – ${fmtT(Date.parse(sun.sunset))}</span></div>
+             <div class="item"><span>Moon</span><span>${MOON[sun.moon_phase] || ""} ${esc(sun.moon_phase)}</span></div>` : ""}
+    <div class="sec">Tide today</div>${tideSvg(dayStart(T) + 4 * 3600e3, dayStart(T) + 21 * 3600e3, { dark: true, nowLine: VIEW === "water", w: 340, h: 80 })}`;
+  return h;
+}
+
+function render() {
+  document.getElementById("modechip").textContent = `${modeObj().icon} ${modeObj().label} ▾`;
+  const times = sliderTimes(), sl = document.getElementById("slider");
+  if (!times.includes(T)) T = times[0];
+  sl.max = times.length - 1; sl.value = times.indexOf(T);
+  document.getElementById("days").innerHTML = VIEW === "plan" ? `<div class="days">${[0, 1, 2].map(i => `<button data-d="${i}" class="${i === PLAN_DAY ? "on" : ""}">${
+    i === 0 ? "Today" : i === 1 ? "Tomorrow" : fmtDay(dayStart(NOW, i)).split(",")[0]}</button>`).join("")}</div>` : "";
+  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { PLAN_DAY = +b.dataset.d; T = null; render(); });
+  document.getElementById("when").textContent = `${fmtDay(T)} · ${fmtT(T)}${Math.abs(T - NOW) < 60e3 ? " (now)" : ""}`;
+  document.getElementById("scorestrip").innerHTML = VIEW === "plan" ? times.map(t => `<div style="background:${scoreColor(hourScore(t).score)}"></div>`).join("") : "";
+  document.getElementById("alerts").innerHTML = alertsHtml();
+  document.getElementById("sheetbody").innerHTML = sheetHtml();
+  document.getElementById("fab").style.display = VIEW === "water" ? "" : "none";
+  drawMap();
+}
+document.getElementById("slider").oninput = e => { T = sliderTimes()[+e.target.value]; render(); };
+document.getElementById("modechip").onclick = () => openModePicker(render);
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  VIEW = b.dataset.v; T = null; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); render();
+});
+window.addEventListener("resize", drawMap);
+loadAll().then(render);
+</script>
+</body>
+</html>

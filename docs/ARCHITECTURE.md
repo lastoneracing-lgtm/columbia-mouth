@@ -155,3 +155,11 @@ error text, because error messages are published on the public status page. Test
   fix it promptly.
 - Claude's own workspace can't reach most data sites unless Chris allows those
   domains in Claude settings. Live fetching happens on GitHub, which is unrestricted.
+
+## The polished app (`web/app/`, Stage 8, in progress)
+- Separate front end on the same data files. The current `web/index.html` app stays as the workbench/status view.
+- `web/app/concepts/`: layout mockups (A/B/C) + `shared.js` (data loading, time helpers, tide/current/wind lookups at a
+  reference spot, placeholder fishability score, fishing-type picker remembered in localStorage key `cm2_mode`,
+  Regs/ID/Fish-on placeholder sheets). They read `web/app/frozen/*.json` and pretend "now" = 2026-12-26 20:51Z.
+- `web/app/frozen/`: a snapshot of `web/data/` (minus the 16 MB depth file). wind_live and water_temp_mott_basin came from
+  that day's 13:17Z archive (no Synoptic token in Claude's workspace; Mott Basin was offline).

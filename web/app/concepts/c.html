@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept C · Timeline</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Concept C: the day as a vertical timeline. Each row is an hour; tide, current and wind read
+     straight down the page like a tide table, with events (slack, high tide, sunset) dropped in. */
+  body { background: #101418; color: #eef2f5; padding-bottom: 90px; }
+  header { position: sticky; top: 0; z-index: 10; background: #101418; padding: 10px 12px 8px; border-bottom: 1px solid #262e36; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .modechip { border: 1px solid #3a4550; background: #1a2027; border-radius: 20px; padding: 6px 12px; font-weight: 700; }
+  .seg { margin-left: auto; display: flex; background: #1a2027; border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; color: #8c99a6; }
+  .seg button.on { background: #eef2f5; color: #101418; }
+  .now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .now div { background: #1a2027; border-radius: 10px; padding: 6px 8px; }
+  .now b { display: block; font-size: 1.25rem; }
+  .now span { font-size: 0.75rem; color: #8c99a6; }
+  .ebb { color: #ff6b6b; } .flood { color: #5aa9ff; }
+  .alert { margin-top: 8px; background: #b71c1c; border-radius: 10px; padding: 7px 10px; font-weight: 700; font-size: 0.88rem; }
+  .alert.amber { background: #e65100; }
+  .colhead { display: grid; grid-template-columns: 46px 1fr 1.2fr 1fr 52px; gap: 6px; padding: 8px 12px 2px; font-size: 0.68rem;
+    color: #8c99a6; text-transform: uppercase; letter-spacing: .05em; }
+  .hr { display: grid; grid-template-columns: 46px 1fr 1.2fr 1fr 52px; gap: 6px; align-items: center; padding: 7px 12px;
+    border-bottom: 1px solid #1f262d; position: relative; font-size: 0.9rem; }
+  .hr.night { opacity: 0.55; }
+  .hr .t { font-weight: 700; }
+  .hr .score { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .bar { height: 8px; background: #2a333c; border-radius: 4px; position: relative; margin-top: 2px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #5aa9ff; }
+  .cur { font-weight: 700; }
+  .ev { margin: 0 12px; padding: 6px 10px; font-size: 0.82rem; background: #1a2027; border-left: 3px solid #ffd54f; border-radius: 0 8px 8px 0; }
+  .ev.now { border-left-color: #ff5252; background: #2a1517; font-weight: 700; }
+  .ev.sun { border-left-color: #ffb74d; } .ev.tide { border-left-color: #5aa9ff; } .ev.bar { border-left-color: #ef6c00; }
+  .verdict { margin-top: 8px; border-radius: 10px; padding: 8px 10px; font-weight: 800; color: #fff; }
+  .days { display: flex; gap: 6px; margin-top: 8px; }
+  .days button { flex: 1; border: 1px solid #3a4550; background: #1a2027; border-radius: 10px; padding: 6px; font-weight: 600; font-size: 0.82rem; color: #eef2f5; }
+  .days button.on { background: #eef2f5; color: #101418; }
+  .best { outline: 2px solid #43a047; outline-offset: -2px; }
+  .fab { position: fixed; right: 14px; bottom: 76px; background: #43a047; color: #fff; border: 0; border-radius: 30px; padding: 14px 20px;
+    font-size: 1.1rem; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); z-index: 20; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #101418; border-top: 1px solid #262e36; display: flex; z-index: 15;
+    padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 8px 0 10px; font-size: 0.72rem; color: #8c99a6; }
+  nav.tabs button span { display: block; font-size: 1.25rem; }
+  nav.tabs button.on { color: #eef2f5; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="concept-bar">Layout concepts: <a href="a.html">A · Dashboard</a><a href="b.html">B · Map</a><a href="c.html" class="on">C · Timeline</a><a href="index.html">about</a></div>
+<header>
+  <div class="top"><button class="modechip" id="modechip"></button>
+    <div class="seg"><button data-v="water" class="on">On the water</button><button data-v="plan">Plan</button></div></div>
+  <div id="headx"></div>
+</header>
+<div class="colhead"><span>Time</span><span>Tide ft</span><span>Current</span><span>Wind kt</span><span>Sky</span></div>
+<div id="list">Loading…</div>
+<button class="fab" id="fab" onclick="fishOn()">🐟 Fish on</button>
+<nav class="tabs">
+  <button class="on"><span>🕒</span>Timeline</button>
+  <button onclick="sheet('<h3>Map</h3><p>Currents and depth maps, with your GPS spot.</p>')"><span>🗺️</span>Map</button>
+  <button onclick="sheet('<h3>Log</h3><p>Your catches, each with its conditions.</p>')"><span>📓</span>Log</button>
+  <button onclick="openRegs()"><span>📜</span>Regs</button>
+</nav>
+<script src="shared.js"></script>
+<script>
+let VIEW = "water", PLAN_DAY = 1;
+
+function headHtml() {
+  if (VIEW === "plan") {
+    const d = dayStart(NOW, PLAN_DAY), win = bestWindow(d + 12 * 3600e3);
+    const sc = []; for (let t = d; t < d + 86400e3; t += 3600e3) sc.push(hourScore(t).score);
+    const top = Math.max(...sc);
+    return `<div class="days">${[0, 1, 2].map(i => `<button data-d="${i}" class="${i === PLAN_DAY ? "on" : ""}">${
+      i === 0 ? "Today" : i === 1 ? "Tomorrow" : fmtDay(dayStart(NOW, i)).split(",")[0]}</button>`).join("")}</div>
+      <div class="verdict" style="background:${scoreColor(top)}">${fmtDay(d + 12 * 3600e3)}: ${scoreWord(top)}${win ? ` · best ${fmtH(win.start)}–${fmtH(win.end)}` : ""}</div>`;
+  }
+  const c = currentAt(NOW), turn = nextTurn(NOW), live = windLive().find(s => s.id === "3CLO3"), t = tideAt(NOW), t2 = tideAt(NOW + 1800e3);
+  let h = `<div class="now">
+    <div><span>Current</span><b class="${c > 0 ? "ebb" : "flood"}">${c == null ? "?" : Math.abs(c).toFixed(1)} kt ${curWord(c)}</b><span>${turn ? `turns ${fmtT(turn.t)}` : ""}</span></div>
+    <div><span>Wind · river</span><b>${live ? Math.round(live.latest.speed_kt) + " " + live.latest.dir_from : "?"}</b><span>${live?.latest.gust_kt ? "gusts " + Math.round(live.latest.gust_kt) : ""}</span></div>
+    <div><span>Tide · Hammond</span><b>${t?.toFixed(1)} ft ${t2 > t ? "↑" : "↓"}</b><span>${D.weather_now_kast ? Math.round(D.weather_now_kast.latest.temp_f) + "°F " + esc(D.weather_now_kast.latest.pressure_trend) : ""}</span></div></div>`;
+  for (const a of (D.bar_forecast_nws?.alerts || [])) if (NOW >= Date.parse(a.onset) - 6 * 3600e3 && NOW < Date.parse(a.ends)) { h += `<div class="alert">⚠️ ${esc(a.event)} until ${fmtT(Date.parse(a.ends))}</div>`; break; }
+  const b = D.bar_status_uscg?.latest; if (b?.restricted) h += `<div class="alert amber">🚧 Bar restricted: ${esc(b.recreational || "")}</div>`;
+  return h;
+}
+
+/* Events to drop between hour rows: tide highs/lows, current turns, sunrise/sunset, bar ebbs. */
+function events(from, to) {
+  const ev = [];
+  for (const e of tideEvents(from, to)) ev.push({ t: e.t, cls: "tide", text: `${e.type} tide ${e.v.toFixed(1)} ft · ${fmtT(e.t)}` });
+  let t = from;
+  for (let i = 0; i < 6; i++) { const n = nextTurn(t); if (!n || n.t > to) break; ev.push({ t: n.t, cls: "", text: `Current turns to ${n.to} · ${fmtT(n.t)}` }); t = n.t + 60e3; }
+  for (let d = dayStart(from); d < to; d += 86400e3) {
+    const s = sunDay(d + 12 * 3600e3); if (!s) continue;
+    for (const [k, w] of [["first_light", "First light"], ["sunrise", "Sunrise"], ["sunset", "Sunset"], ["last_light", "Last light"]])
+      if (s[k] && Date.parse(s[k]) >= from && Date.parse(s[k]) <= to) ev.push({ t: Date.parse(s[k]), cls: "sun", text: `${w} · ${fmtT(Date.parse(s[k]))}` });
+  }
+  for (const e of (D.bar_forecast_nws?.ebbs || [])) { const et = Date.parse(e.t); if (et >= from && et <= to) ev.push({ t: et, cls: "bar", text: `Bar ebb ${e.current_kt} kt · seas ${e.seas_min_ft}–${e.seas_max_ft} ft · ${fmtT(et)}` }); }
+  if (VIEW === "water") ev.push({ t: NOW, cls: "now", text: `Now · ${fmtT(NOW)}` });
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+function listHtml() {
+  let from, to;
+  if (VIEW === "water") { from = Math.floor(NOW / 3600e3) * 3600e3 - 3600e3; to = from + 14 * 3600e3; }
+  else { const d = dayStart(NOW, PLAN_DAY), s = sunDay(d + 12 * 3600e3);
+         from = Math.floor((s ? Date.parse(s.first_light) : d + 6 * 3600e3) / 3600e3) * 3600e3; to = Math.ceil((s ? Date.parse(s.last_light) : d + 18 * 3600e3) / 3600e3) * 3600e3; }
+  const win = VIEW === "plan" ? bestWindow(from + 6 * 3600e3) : null;
+  const ev = events(from, to);
+  const lo = 0, hi = 11;                                         // tide bar scale, ft
+  let h = "";
+  for (let t = from; t < to; t += 3600e3) {
+    for (const e of ev.filter(e => e.t >= t && e.t < t + 3600e3 && e.t > from)) h += `<div class="ev ${e.cls}">${esc(e.text)}</div>`;
+    const tide = tideAt(t + 1800e3), c = currentAt(t + 1800e3), w = windFcAt(t), x = wxHour(t), sc = hourScore(t);
+    const inBest = win && t >= win.start && t < win.end;
+    h += `<div class="hr${isDay(t + 1800e3) ? "" : " night"}${inBest ? " best" : ""}">
+      ${VIEW === "plan" ? `<div class="score" style="background:${scoreColor(sc.score)}"></div>` : ""}
+      <span class="t">${fmtH(t)}</span>
+      <span>${tide != null ? tide.toFixed(1) : "?"}<div class="bar"><i style="width:${tide == null ? 0 : Math.max(4, (tide - lo) / (hi - lo) * 100)}%"></i></div></span>
+      <span class="cur ${c > 0 ? "ebb" : "flood"}">${c == null ? "—" : `${c > 0 ? "◀ ebb" : "▶ flood"} ${Math.abs(c).toFixed(1)}`}</span>
+      <span>${w ? `${Math.round(w.speed_kt)}<span class="muted small"> g${Math.round(w.gust_kt)} ${w.dir_from}</span>` : "—"}</span>
+      <span>${wxEmoji(x?.weather, x?.sky_pct, isDay(t + 1800e3))}${x?.rain_chance_pct >= 30 ? `<span class="small" style="color:#5aa9ff"> ${x.rain_chance_pct}%</span>` : ""}</span>
+    </div>`;
+  }
+  if (VIEW === "plan") h += `<p class="small muted" style="padding:8px 12px">Left color stripe = mockup "how fishable" score (wind, warnings, rain, tide). Green outline = best window.</p>`;
+  return h;
+}
+
+function render() {
+  document.getElementById("modechip").textContent = `${modeObj().icon} ${modeObj().label} ▾`;
+  document.getElementById("headx").innerHTML = headHtml();
+  document.getElementById("list").innerHTML = listHtml();
+  document.getElementById("fab").style.display = VIEW === "water" ? "" : "none";
+  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { PLAN_DAY = +b.dataset.d; render(); });
+}
+document.getElementById("modechip").onclick = () => openModePicker(render);
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  VIEW = b.dataset.v; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); render(); window.scrollTo(0, 0);
+});
+loadAll().then(render);
+</script>
+</body>
+</html>

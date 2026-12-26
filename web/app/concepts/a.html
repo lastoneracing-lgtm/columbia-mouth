@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept A · Dashboard</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Concept A: light, high-contrast "glance" dashboard (built for reading in sunlight). */
+  body { background: #f2f4f7; color: #111; padding-bottom: 90px; }
+  header { position: sticky; top: 0; z-index: 10; background: #fff; display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid #e3e3e3; }
+  .modechip { border: 1px solid #d0d7de; background: #fff; border-radius: 20px; padding: 6px 12px; font-weight: 600; }
+  .seg { margin-left: auto; display: flex; background: #eef1f4; border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-weight: 600; color: #555; }
+  .seg button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  main { padding: 10px 12px; }
+  .alert { background: #c62828; color: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-weight: 600; }
+  .alert.amber { background: #ef6c00; }
+  .alert span { display: block; font-weight: 400; font-size: 0.85rem; opacity: .9; }
+  .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color: #666; margin: 14px 2px 6px; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .tile.wide { grid-column: span 2; }
+  .tile h4 { margin: 0 0 4px; font-size: 0.78rem; color: #666; text-transform: uppercase; letter-spacing: .05em; }
+  .tile .v { font-size: 1.9rem; font-weight: 800; line-height: 1.05; }
+  .tile .v small { font-size: 0.95rem; font-weight: 600; color: #444; }
+  .tile .s { font-size: 0.9rem; color: #333; margin-top: 3px; }
+  .ebb { color: #c62828; } .flood { color: #1565c0; }
+  .next6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; text-align: center; font-size: 0.85rem; }
+  .next6 div { background: #fff; border-radius: 10px; padding: 6px 2px; }
+  .next6 b { display: block; font-size: 1rem; }
+  .card { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.93rem; }
+  .row:last-child { border-bottom: 0; }
+  .pill { display: inline-block; border-radius: 8px; padding: 2px 8px; font-weight: 700; font-size: 0.85rem; color: #fff; }
+  .fab { position: fixed; right: 14px; bottom: 76px; background: #2e7d32; color: #fff; border: 0; border-radius: 30px;
+    padding: 14px 20px; font-size: 1.1rem; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 20; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 15;
+    padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 8px 0 10px; font-size: 0.75rem; color: #666; }
+  nav.tabs button span { display: block; font-size: 1.3rem; }
+  nav.tabs button.on { color: #1565c0; font-weight: 700; }
+  .days { display: flex; gap: 6px; margin-bottom: 8px; }
+  .days button { flex: 1; border: 1px solid #d0d7de; background: #fff; border-radius: 10px; padding: 8px 4px; font-weight: 600; font-size: 0.85rem; }
+  .days button.on { background: #111; color: #fff; border-color: #111; }
+  .verdict { border-radius: 14px; padding: 14px; color: #fff; margin-bottom: 8px; }
+  .verdict .big { font-size: 1.6rem; font-weight: 800; }
+  .hourbar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 6px 0 2px; }
+  .hourbar div { flex: 1; }
+  .hourlab { display: flex; justify-content: space-between; font-size: 0.72rem; color: #666; }
+</style>
+</head>
+<body>
+<div class="concept-bar">Layout concepts: <a href="a.html" class="on">A · Dashboard</a><a href="b.html">B · Map</a><a href="c.html">C · Timeline</a><a href="index.html">about</a></div>
+<header>
+  <button class="modechip" id="modechip"></button>
+  <div class="seg"><button data-v="water" class="on">On the water</button><button data-v="plan">Plan</button></div>
+</header>
+<main id="main">Loading…</main>
+<button class="fab" id="fab" onclick="fishOn()">🐟 Fish on</button>
+<nav class="tabs">
+  <button class="on"><span>🧭</span>Conditions</button>
+  <button onclick="sheet('<h3>Map</h3><p>Currents map, depth and your GPS spot go here.</p>')"><span>🗺️</span>Map</button>
+  <button onclick="sheet('<h3>Log</h3><p>Your catches and notes, with the conditions saved for each.</p>')"><span>📓</span>Log</button>
+  <button onclick="openRegs()"><span>📜</span>Regs</button>
+</nav>
+<script src="shared.js"></script>
+<script>
+let VIEW = "water", PLAN_DAY = 1;      // which view; which day the Plan view shows (0 today, 1 tomorrow…)
+
+function alerts() {
+  let h = "";
+  for (const a of (D.bar_forecast_nws?.alerts || []))
+    if (NOW >= Date.parse(a.onset) - 6 * 3600e3 && NOW < Date.parse(a.ends))
+      h += `<div class="alert">⚠️ ${esc(a.event)}<span>until ${fmtT(Date.parse(a.ends))} ${fmtDay(Date.parse(a.ends)) !== fmtDay(NOW) ? fmtDay(Date.parse(a.ends)) : ""}</span></div>`;
+  const b = D.bar_status_uscg?.latest;
+  if (b && b.restricted) h += `<div class="alert amber">🚧 Bar ${esc(b.status.toLowerCase())}: ${esc(b.recreational || "")}<span>Coast Guard, ${ago(b.t)}</span></div>`;
+  return h;
+}
+
+function waterView() {
+  const c = currentAt(NOW), turn = nextTurn(NOW);
+  const tNow = tideAt(NOW), tNext = tideAt(NOW + 30 * 60e3);
+  const ev = tideEvents(NOW, NOW + 24 * 3600e3)[0];
+  const live = windLive(), river = live.find(s => s.id === "3CLO3") || live[0], fc = windFcAt(NOW);
+  const wx = D.weather_now_kast?.latest, sun = sunDay(NOW);
+  let h = alerts();
+  h += `<div class="label">Right now · ${SPOT.name} · ${fmtT(NOW)}</div><div class="tiles">
+    <div class="tile"><h4>Current</h4><div class="v ${c > 0 ? "ebb" : "flood"}">${c == null ? "?" : Math.abs(c).toFixed(1)}<small> kt</small></div>
+      <div class="s"><b>${curWord(c)}</b>${turn ? `<br>turns to ${turn.to} ${fmtT(turn.t)}` : ""}</div></div>
+    <div class="tile"><h4>Tide · Hammond</h4><div class="v">${tNow?.toFixed(1)}<small> ft ${tNext > tNow ? "↑" : "↓"}</small></div>
+      <div class="s">${ev ? `${ev.type.toLowerCase()} ${ev.v.toFixed(1)} ft at ${fmtT(ev.t)}` : ""}</div></div>
+    <div class="tile wide"><h4>Wind on the river · ${esc(river?.short || river?.name || "")}</h4>
+      <div class="v">${river ? Math.round(river.latest.speed_kt) : "?"}<small> kt ${esc(river?.latest.dir_from || "")}${river?.latest.gust_kt ? `, gusts ${Math.round(river.latest.gust_kt)}` : ""}</small></div>
+      <div class="s">${river ? ago(river.latest.t) : ""}${fc ? ` · forecast now ${Math.round(fc.speed_kt)} g${Math.round(fc.gust_kt)} kt ${fc.dir_from}` : ""}</div></div>
+  </div>`;
+  // next 6 hours
+  h += `<div class="label">Next 6 hours</div><div class="next6">`;
+  for (let i = 1; i <= 6; i++) {
+    const t = Math.floor(NOW / 3600e3) * 3600e3 + i * 3600e3, w = windFcAt(t), cc = currentAt(t), x = wxHour(t);
+    h += `<div>${fmtH(t)}<b>${w ? Math.round(w.speed_kt) : "?"}<small>kt</small></b>
+      <span class="${cc > 0 ? "ebb" : "flood"}">${cc == null ? "" : (cc > 0 ? "↙ " : "↗ ") + Math.abs(cc).toFixed(1)}</span><br>${wxEmoji(x?.weather, x?.sky_pct, isDay(t))}</div>`;
+  }
+  h += `</div><div class="small muted" style="margin:4px 2px">Wind forecast (kt) · current (↙ ebb out, ↗ flood in) · weather</div>`;
+  // bar
+  const bar = D.bar_status_uscg?.latest, fcb = D.bar_forecast_nws;
+  const ebb = (fcb?.ebbs || []).find(e => Date.parse(e.t) > NOW - 2 * 3600e3);
+  h += `<div class="card"><h3>Bar</h3>
+    ${bar ? `<div class="row"><span>Coast Guard</span><span class="pill" style="background:${bar.restricted ? "#ef6c00" : "#2e7d32"}">${esc(bar.status)}</span></div>
+    ${bar.areas.map(a => `<div class="row"><span>${esc(a.area)}</span><span>${a.min_ft}–${a.max_ft} ft${a.breaks ? " · <b>breaking</b>" : ""}</span></div>`).join("")}` : ""}
+    ${ebb ? `<div class="row"><span>Next ebb ${fmtT(Date.parse(ebb.t))}</span><span>${ebb.current_kt} kt · seas ${ebb.seas_min_ft}–${ebb.seas_max_ft} ft</span></div>` : ""}</div>`;
+  // weather
+  if (wx) h += `<div class="card"><h3>${wxEmoji(wx.text, null, isDay(NOW))} ${Math.round(wx.temp_f)}°F · ${esc(wx.text)}</h3>
+    <div class="row"><span>Barometer</span><span>${wx.pressure_inhg} inHg · <b>${esc(wx.pressure_trend)}</b></span></div>
+    <div class="row"><span>Humidity / visibility</span><span>${wx.humidity_pct}% · ${wx.visibility_mi} mi</span></div>
+    ${sun ? `<div class="row"><span>Sunset · last light</span><span>${fmtT(Date.parse(sun.sunset))} · ${fmtT(Date.parse(sun.last_light))}</span></div>` : ""}</div>`;
+  // water
+  const buoy = (D.waves_buoys?.buoys || []).find(b => b.id === "46243")?.latest, mott = D.water_temp_mott_basin?.latest;
+  h += `<div class="card"><h3>Water</h3>
+    ${buoy?.water_temp_f ? `<div class="row"><span>Ocean · Clatsop Spit buoy</span><span>${buoy.water_temp_f}°F</span></div>` : ""}
+    ${mott ? `<div class="row"><span>River · Mott Basin</span><span>${mott.temp_f}°F <span class="muted small">${ago(mott.t)}</span></span></div>` : ""}
+    ${D.flow_port_westward?.net_flow ? `<div class="row"><span>River flow (net)</span><span>${Math.round(D.flow_port_westward.net_flow.cfs / 1000)}k cfs</span></div>` : ""}</div>`;
+  return h;
+}
+
+function planView() {
+  const day = dayStart(NOW, PLAN_DAY), end = day + 86400e3, sun = sunDay(day + 12 * 3600e3);
+  const win = bestWindow(day + 12 * 3600e3);
+  const scores = []; for (let t = day; t < end; t += 3600e3) if (isDay(t)) scores.push(hourScore(t));
+  const top = scores.length ? Math.max(...scores.map(s => s.score)) : 0;
+  const reasons = [...new Set(scores.flatMap(s => s.why))].slice(0, 4);
+  let h = `<div class="days">${[0, 1, 2].map(i => `<button data-d="${i}" class="${i === PLAN_DAY ? "on" : ""}">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : fmtDay(dayStart(NOW, i)).split(",")[0]}</button>`).join("")}</div>`;
+  h += `<div class="verdict" style="background:${scoreColor(top)}"><div class="big">${scoreWord(top)}${win ? ` · best ${fmtH(win.start)}–${fmtH(win.end)}` : ""}</div>
+    <div>${fmtDay(day + 12 * 3600e3)} · ${reasons.length ? esc(reasons.join(", ")) : "nothing flagged"}</div></div>`;
+  // hour bar
+  const lightHrs = []; for (let t = day; t < end; t += 3600e3) if (isDay(t) || isDay(t + 3599e3)) lightHrs.push(t);
+  h += `<div class="card"><h3>Daylight hours</h3><div class="hourbar">${lightHrs.map(t => `<div style="background:${scoreColor(hourScore(t).score)}" title="${fmtH(t)}"></div>`).join("")}</div>
+    <div class="hourlab"><span>${lightHrs.length ? fmtH(lightHrs[0]) : ""}</span><span>${lightHrs.length ? fmtH(lightHrs[lightHrs.length - 1]) : ""}</span></div>
+    <div class="small muted" style="margin-top:4px">Green good · yellow fair · orange poor · red no-go (wind, warnings, rain, tide). Mockup scoring, to be tuned.</div></div>`;
+  h += `<div class="card"><h3>Tide · Hammond</h3>${tideSvg(day + 4 * 3600e3, day + 20 * 3600e3, { scoreBand: true })}</div>`;
+  const ebbs = (D.bar_forecast_nws?.ebbs || []).filter(e => Date.parse(e.t) >= day && Date.parse(e.t) < end);
+  h += `<div class="card"><h3>Bar ebbs</h3>${ebbs.length ? ebbs.map(e => `<div class="row"><span>${fmtT(Date.parse(e.t))} · ${e.current_kt} kt</span><span>seas ${e.seas_min_ft}–${e.seas_max_ft} ft</span></div>`).join("")
+    : `<div class="small muted">Not in the bar forecast yet (it covers ~2 days).</div>`}</div>`;
+  h += `<div class="card"><h3>Wind & weather · Hammond</h3>`;
+  for (let t = day + 6 * 3600e3; t < day + 19 * 3600e3; t += 2 * 3600e3) {
+    const w = windFcAt(t), x = wxHour(t);
+    if (!w && !x) continue;
+    h += `<div class="row"><span>${fmtH(t)} ${wxEmoji(x?.weather, x?.sky_pct, isDay(t))} ${x ? Math.round(x.temp_f) + "°" : ""}</span>
+      <span>${w ? `${Math.round(w.speed_kt)} g${Math.round(w.gust_kt)} kt ${w.dir_from}` : "—"}${x?.rain_chance_pct >= 30 ? ` · rain ${x.rain_chance_pct}%` : ""}</span></div>`;
+  }
+  h += `</div>`;
+  if (sun) h += `<div class="card"><h3>Sun & moon</h3>
+    <div class="row"><span>First light · sunrise</span><span>${fmtT(Date.parse(sun.first_light))} · ${fmtT(Date.parse(sun.sunrise))}</span></div>
+    <div class="row"><span>Sunset · last light</span><span>${fmtT(Date.parse(sun.sunset))} · ${fmtT(Date.parse(sun.last_light))}</span></div>
+    <div class="row"><span>Moon</span><span>${MOON[sun.moon_phase] || ""} ${esc(sun.moon_phase)}, ${sun.moon_pct_lit}%</span></div></div>`;
+  return h;
+}
+
+function render() {
+  document.getElementById("modechip").textContent = `${modeObj().icon} ${modeObj().label} ▾`;
+  document.getElementById("main").innerHTML = VIEW === "water" ? waterView() : planView();
+  document.getElementById("fab").style.display = VIEW === "water" ? "" : "none";
+  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { PLAN_DAY = +b.dataset.d; render(); });
+}
+document.getElementById("modechip").onclick = () => openModePicker(render);
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  VIEW = b.dataset.v; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); render(); window.scrollTo(0, 0);
+});
+loadAll().then(render);
+</script>
+</body>
+</html>
