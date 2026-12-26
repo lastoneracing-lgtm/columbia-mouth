@@ -434,3 +434,46 @@ and limits. Quirks and request details below apply to all three.
   lower Columbia. SATURN-03 (main estuary, sensors at ~2.4, 8.2 and 13 m: ideal by-depth data) has had no data since
   2025-11-14. Other SATURN-04 datasets (oxygen, turbidity) exist if wanted later.
 - Ocean-side surface temperature is already in `waves_buoys` (`water_temp_f` from NDBC 46243 / 46029).
+
+---
+
+## `weather_now_kast`: current weather, Astoria airport (NWS observations)
+- **Module:** `pipeline/sources/weather_now_kast.py`. `GET https://api.weather.gov/stations/KAST/observations?start=<now−26h>`.
+- KAST is on the south shore between Hammond and Astoria, reporting every ~20 min. Uses the newest report with a
+  temperature. Fields: text description, temp, feels-like (wind chill or heat index), dew point, humidity, station
+  pressure (KAST is ~3 m elevation, so ≈ sea level), visibility, cloud layers, rain last hour.
+- **Barometer trend:** change over ~3 h (nearest report within 45 min): <1 hPa = steady, 1–3 = rising/falling,
+  ≥3 = "fast". Also 24-h change and a ~26-h pressure + temperature series for charts.
+- **Output `data` (v1):** `{station, name, lat, lon, latest: {t, text, temp_f, feels_like_f, dewpoint_f, humidity_pct,
+  pressure_hpa, pressure_inhg, pressure_t, pressure_change_3h_hpa, pressure_change_24h_hpa, pressure_trend,
+  visibility_mi, clouds: [{cover, base_ft}], precip_last_hour_in}, pressure_series: [{t, hpa}], temp_series: [{t, f}]}`
+- **Fixture:** `nws_obs_KAST.json`, real (2026-12-25 17:15Z → 12-26 18:20Z), trimmed to the properties we read.
+- Wind is not taken from here (wind_live has KAST + the water stations).
+
+## `weather_forecast_nws`: NWS forecast for Warrenton/Hammond
+- **Module:** `pipeline/sources/weather_forecast_nws.py`. Two requests for grid **PQR 79,144** (land square at
+  Warrenton, from `/points/46.2006,-123.9446`): the raw grid and `/forecast` (7-day text).
+- **Why a land square:** NWS refuses the text forecast for marine squares (the 79,145 etc. that the wind source uses):
+  "Marine Forecast Not Supported".
+- Hourly for 72 h: temp, feels-like, dew point, humidity, sky cover %, chance of rain %, weather words
+  (e.g. "likely light rain showers; slight chance of thunderstorms"), visibility. Rain amounts stay as NWS's 6-h blocks
+  (`rain_blocks`). Text periods: name, start/end, day/night, temp, rain %, short + detailed wording.
+- The NWS grid's `pressure` field is empty, so **there's no barometer forecast** (observed only). Open-Meteo could add
+  one (needs `api.open-meteo.com`), not done.
+- Reuses `_expand` from wind_forecast_nws. `ARCHIVE_INTRADAY = True`.
+- **Fixtures:** `nws_grid_PQR_79_144.json`, `nws_forecast_PQR_79_144.json` (real, 2026-12-26).
+
+## `uv_epa`: UV index forecast (EPA Envirofacts, made by NOAA CPC)
+- **Module:** `pipeline/sources/uv_epa.py`. `getEnvirofactsUVHOURLY/ZIP/97103/JSON` (today, hourly; times are
+  **Pacific clock times** like "Dec/26/2026 01 PM") and `getEnvirofactsUVDAILY/ZIP/97103/JSON` (day index + alert).
+- **Output `data` (v1):** `{zip, city, date, uv_index, category, alert, peak_uv, peak_t, hourly: [{t, uv}]}`.
+  Categories: Low <3, Moderate <6, High <8, Very high <11, Extreme.
+- **Fixtures:** `epa_uv_hourly_97103.json`, `epa_uv_daily_97103.json` (real, 2026-12-26).
+
+## `sun_moon`: sun and moon (calculated, no network)
+- **Module:** `pipeline/sources/sun_moon.py`, using the `ephem` library (PyEphem; in requirements.txt). Point off
+  Hammond. 8 Pacific days: first light/last light (civil twilight, sun 6° below), sunrise/sunset, moonrise/moonset,
+  moon overhead/underfoot, phase name, % lit, waxing, solunar periods (major = overhead/underfoot ±1 h,
+  minor = moonrise/set ±30 min; folklore, labeled so in the app). Plus next new/full/quarter moons.
+- **Checked:** Dec 26 2026 sunrise 7:57 AM / sunset 4:35 PM PST matches almanac values for Astoria; full moon was
+  Dec 24 → waning gibbous 89%.

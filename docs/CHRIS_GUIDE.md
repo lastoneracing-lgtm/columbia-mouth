@@ -24,6 +24,14 @@ github.com → your **columbia-mouth** repo → **Actions** tab → **Update dat
 Same **Actions** tab. Green check = good, red X = failed. You'll also get a GitHub email if
 a run fails. Forward it to Claude or paste it in.
 
+## Weather card
+- **Now**: Astoria airport (on the south shore, between Hammond and Astoria). The barometer line says whether
+  pressure is steady, rising or falling over the last 3 hours ("fast" = 3+ hPa, usually weather on the way).
+- **Next 48 hours**: swipe the hourly strip sideways. Blue % = chance of rain.
+- **Sun & moon**: first light to last light, moon phase, next new/full moon (biggest tides follow those).
+  Solunar periods are folded away; they're fishing lore, not proven.
+- Every field-log entry now also saves the weather, barometer trend, moon and UV at that moment.
+
 ## Currents below the surface (currents card)
 - **Depth**: Surface, 5–100 ft down, or **Bottom**. Dark squares = too shallow for that depth at that hour.
 - **Salinity**: dark purple = river water, bright yellow = ocean water. Shows where the salt wedge is.

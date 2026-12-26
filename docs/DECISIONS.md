@@ -156,3 +156,13 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - Temp colors stretch to the 2nd–98th percentile of the chosen depth over the whole run (not min/max: a few shallow
   side-bay squares would squash the river into two shades). Whole °F in the file (size).
 - Field-log snapshot now also records measured water temps (Mott Basin + buoys). APP_VERSION stage7-3.
+
+## 2026-12-26: Weather fundamentals
+- Four small independent sources instead of one: `weather_now_kast`, `weather_forecast_nws`, `uv_epa` (Chris allowed
+  data.epa.gov), `sun_moon`. Any one failing leaves the rest of the card working.
+- **KAST for "now"**: the official station closest to the water (south shore). On-the-water wind stays in wind_live.
+- **Land grid square for the forecast** (PQR 79,144) because NWS won't make text forecasts for marine squares.
+- **Moon/sun calculated locally** with ephem (accurate, no API to break). Solunar periods shown but folded away
+  and labeled folklore. New/full moon dates are framed around tides, which do matter.
+- No barometer forecast (NWS grid has none). Observed trend only, for now.
+- Field-log snapshot adds weather, moon/daylight/solunar state and UV. APP_VERSION stage7-4.

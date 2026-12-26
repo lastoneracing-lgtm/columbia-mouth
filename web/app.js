@@ -959,7 +959,7 @@ function renderFish(b10, bon) {
 // so we can grade the app against reality later. Unsent entries wait in a local
 // queue and retry automatically.
 
-const APP_VERSION = "stage7-3";
+const APP_VERSION = "stage7-4";
 let LATEST = {};                         // newest loaded data from every source (set in refresh())
 const LOG = { wind: null, windFrom: "", chop: "", counts: { chinook_kept: 0, chinook_released: 0, coho_kept: 0, coho_released: 0 }, built: false };
 
@@ -1057,6 +1057,15 @@ function buildSnapshot(lat, lon) {
     if (L.cape && L.cape.data) snap.tide_cape = L.cape.data.latest;
     if (L.pw && L.pw.data) snap.flow = { net: L.pw.data.net_flow, now: L.pw.data.latest };
     if (L.mott && L.mott.data) snap.water_temp_mott = L.mott.data.latest;      // measured river temp (Mott Basin)
+    if (L.wxnow && L.wxnow.data) { const w = L.wxnow.data.latest;               // air weather at Astoria airport
+      snap.weather = { t: w.t, text: w.text, temp_f: w.temp_f, humidity_pct: w.humidity_pct, pressure_hpa: w.pressure_hpa,
+                       pressure_change_3h_hpa: w.pressure_change_3h_hpa, pressure_trend: w.pressure_trend, visibility_mi: w.visibility_mi }; }
+    if (L.sm && L.sm.data) {                                                    // moon + daylight state at the moment of the entry
+      const date = new Date(now).toLocaleDateString("en-CA", { timeZone: TZ }), D = L.sm.data.days.find(d => d.date === date);
+      if (D) snap.sun_moon = { moon_phase: D.moon_phase, moon_pct_lit: D.moon_pct_lit, daylight: isDaytime(now, L.sm),
+        solunar: (D.solunar.find(p => now >= Date.parse(p.start) && now < Date.parse(p.end)) || {}).kind || null };
+    }
+    if (L.uv && L.uv.data) snap.uv_index = L.uv.data.uv_index;
     if (L.buoys && L.buoys.data) snap.water_temp_buoys = L.buoys.data.buoys.filter(b => b.latest && b.latest.water_temp_f != null)
       .map(b => ({ id: b.id, f: b.latest.water_temp_f }));
     if (lat != null && L.currents && L.currents.data) {
@@ -1245,6 +1254,159 @@ function flowChart(points) {
     <div class="muted small">Flow at Port Westward, last 30 h (swings with the tide)</div>`;
 }
 
+// ---------- Weather card (now, forecast, UV, sun & moon) ---------------------------
+// Sources: weather_now_kast (Astoria airport observations), weather_forecast_nws (hourly grid +
+// text forecast for Warrenton/Hammond), uv_epa (EPA/NOAA UV forecast), sun_moon (calculated).
+// Wind isn't repeated here: the two wind cards above cover it, on the water.
+
+/* Pick a weather emoji from NWS wording (or sky cover %), day or night. */
+function wxEmoji(text, skyPct, isDay) {
+  const t = (text || "").toLowerCase();
+  if (t.includes("thunder")) return "⛈️";
+  if (t.includes("snow")) return "❄️";
+  if (t.includes("shower")) return isDay ? "🌦️" : "🌧️";
+  if (t.includes("rain") || t.includes("drizzle")) return "🌧️";
+  if (t.includes("fog") || t.includes("mist") || t.includes("haze")) return "🌫️";
+  if (t.includes("overcast") || t.includes("cloudy") && !t.includes("partly") && !t.includes("mostly sunny")) return "☁️";
+  if (t.includes("partly") || t.includes("mostly sunny") || t.includes("few clouds")) return isDay ? "⛅" : "☁️";
+  if (t.includes("sunny") || t.includes("clear") || t.includes("fair")) return isDay ? "☀️" : "🌙";
+  if (skyPct == null) return "";
+  return skyPct < 25 ? (isDay ? "☀️" : "🌙") : skyPct < 60 ? (isDay ? "⛅" : "☁️") : "☁️";
+}
+const MOON_EMOJI = { "New moon": "🌑", "Waxing crescent": "🌒", "First quarter": "🌓", "Waxing gibbous": "🌔",
+                     "Full moon": "🌕", "Waning gibbous": "🌖", "Last quarter": "🌗", "Waning crescent": "🌘" };
+
+/* Is time t (ms) between sunrise and sunset, using the sun_moon day table? Unknown → daytime 7–17. */
+function isDaytime(t, sm) {
+  if (sm && sm.data) {
+    const date = new Date(t).toLocaleDateString("en-CA", { timeZone: TZ });          // YYYY-MM-DD Pacific
+    const day = sm.data.days.find(d => d.date === date);
+    if (day && day.sunrise && day.sunset) return t >= Date.parse(day.sunrise) && t < Date.parse(day.sunset);
+  }
+  const hr = Number(new Date(t).toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false }));
+  return hr >= 7 && hr < 17;
+}
+
+function pressureSpark(series) {                    // last ~26 h of the barometer (hPa)
+  if (!series || series.length < 2) return "";
+  const W = 120, H = 30;
+  const pts = series.map(p => [Date.parse(p.t), p.hpa]);
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const x = t => (t - t0) / (t1 - t0 || 1) * W, y = v => H - 3 - (v - lo) / (hi - lo || 1) * (H - 6);
+  const d = pts.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="barometer, last 24 hours">
+    <path d="${d}" fill="none" stroke="#4fc3f7" stroke-width="2"/></svg>`;
+}
+
+function hhmm(iso) { return iso ? fmtTime(iso) : "—"; }
+
+function renderWeather(now, fc, uv, sm) {
+  const body = document.querySelector("#card-weather .card-body");
+  let html = "";
+  const nowMs = Date.now();
+
+  // --- 1. Right now (Astoria airport) ---
+  if (now && now.data) {
+    const L = now.data.latest;
+    const arrow = !L.pressure_trend ? "" : L.pressure_trend.startsWith("rising") ? "↑" : L.pressure_trend.startsWith("falling") ? "↓" : "→";
+    const clouds = (L.clouds || []).map(c => c.base_ft ? `${c.cover} ${c.base_ft.toLocaleString()} ft` : c.cover).join(", ");
+    html += `${statusBanner(now)}
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:2.4rem">${wxEmoji(L.text, null, isDaytime(nowMs, sm))}</div>
+        <div><div class="big">${L.temp_f != null ? Math.round(L.temp_f) : "?"}<span class="unit">°F</span></div>
+          <div class="small">${esc(L.text || "")}${L.feels_like_f != null && Math.abs(L.feels_like_f - L.temp_f) >= 2 ? ` · feels like ${Math.round(L.feels_like_f)}°F` : ""}</div></div>
+      </div>
+      <div class="row">
+        <div class="kv"><b>Humidity</b>${L.humidity_pct ?? "?"}%</div>
+        <div class="kv"><b>Dew point</b>${L.dewpoint_f != null ? Math.round(L.dewpoint_f) + "°F" : "?"}</div>
+        <div class="kv"><b>Visibility</b>${L.visibility_mi != null ? L.visibility_mi + " mi" : "?"}</div>
+        ${L.precip_last_hour_in ? `<div class="kv"><b>Rain last hour</b>${L.precip_last_hour_in}"</div>` : ""}
+      </div>
+      ${clouds ? `<div class="small" style="margin-top:4px">Clouds: ${esc(clouds)}</div>` : ""}
+      <div class="row" style="align-items:center">
+        <div class="kv"><b>Barometer</b>${L.pressure_inhg ?? "?"} inHg <span class="muted small">(${L.pressure_hpa ?? "?"} hPa)</span>
+          <br><span>${arrow} ${esc(L.pressure_trend || "trend unknown")}</span>
+          <span class="muted small">${L.pressure_change_3h_hpa != null ? `${signed(L.pressure_change_3h_hpa)} hPa in 3 h` : ""}${
+            L.pressure_change_24h_hpa != null ? ` · ${signed(L.pressure_change_24h_hpa)} in 24 h` : ""}</span></div>
+        <div>${pressureSpark(now.data.pressure_series)}<div class="muted small">last 24 h</div></div>
+      </div>
+      <div class="muted small">Astoria airport (KAST) · ${ago(L.t)}</div>`;
+  } else {
+    html += statusBanner(now) || `<div class="banner error">Unavailable: no current weather</div>`;
+  }
+
+  // --- 2. UV ---
+  if (uv && uv.data) {
+    const u = uv.data;
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+    if (u.date === today) html += `<div class="small" style="margin-top:6px">☀️ UV today: <b>${u.uv_index} (${esc(u.category)})</b>${
+      u.peak_uv > 0 ? ` · peak ${u.peak_uv} around ${fmtTime(u.peak_t)}` : ""}${u.alert ? ` · <b>UV alert</b> (unusually strong for the season)` : ""}</div>`;
+  }
+
+  // --- 3. Next 48 hours, scrollable ---
+  if (fc && fc.data) {
+    const hrs = fc.data.hourly.filter(h => Date.parse(h.t) >= nowMs - 3600e3).slice(0, 48);
+    const cells = hrs.map(h => {
+      const t = Date.parse(h.t);
+      const label = new Date(t).toLocaleString("en-US", { timeZone: TZ, hour: "numeric" }).replace(" ", "").toLowerCase();
+      const midnight = new Date(t).toLocaleString("en-US", { timeZone: TZ, hour: "numeric", hour12: false }) === "0";
+      return `<div class="hr${midnight ? " day" : ""}" title="${esc(h.weather || "")}">
+        <div class="muted">${midnight ? new Date(t).toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) : label}</div>
+        <div style="font-size:1.2rem">${wxEmoji(h.weather, h.sky_pct, isDaytime(t, sm))}</div>
+        <div><b>${h.temp_f != null ? Math.round(h.temp_f) : "?"}°</b></div>
+        <div class="rain">${h.rain_chance_pct != null && h.rain_chance_pct >= 10 ? h.rain_chance_pct + "%" : ""}</div></div>`;
+    }).join("");
+    html += `<div class="sub">Next 48 hours</div>${statusBanner(fc)}<div class="hrs">${cells}</div>
+      <div class="muted small">Temperature and chance of rain each hour (scroll →). NWS Warrenton/Hammond.</div>`;
+    // Plain-English forecast: first 3 periods shown, the rest folded away.
+    const per = fc.data.periods;
+    const row = p => `<div class="fcp"><b>${esc(p.name)}</b> ${wxEmoji(p.short, null, p.is_day)} ${esc(p.short)} · ${
+      p.is_day ? "high" : "low"} ${p.temp_f}°F${p.rain_chance_pct ? ` · rain ${p.rain_chance_pct}%` : ""}
+      <div class="muted small">${esc(p.detail)}</div></div>`;
+    html += `<div class="sub">Forecast</div>${per.slice(0, 3).map(row).join("")}
+      <details><summary>Rest of the week</summary>${per.slice(3).map(row).join("")}</details>
+      <div class="muted small">NWS, updated ${ago(fc.data.updated)}</div>`;
+  } else {
+    html += statusBanner(fc) || `<div class="banner error">Unavailable: no forecast</div>`;
+  }
+
+  // --- 4. Sun & moon ---
+  if (sm && sm.data) {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+    const D = sm.data.days.find(d => d.date === today) || sm.data.days[0];
+    const daylight = D.sunrise && D.sunset ? (Date.parse(D.sunset) - Date.parse(D.sunrise)) / 3600e3 : null;
+    const fmtDate = iso => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
+    const sol = D.solunar.map(p => `<span class="${p.kind === "major" ? "" : "muted"}">${p.kind === "major" ? "Major" : "Minor"} ${
+      fmtTime(p.start)}–${fmtTime(p.end)} <span class="muted small">(${esc(p.why)})</span></span>`).join("<br>");
+    const week = sm.data.days.map(d => `<tr><td>${new Date(d.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" })}</td>
+      <td>${hhmm(d.sunrise)}</td><td>${hhmm(d.sunset)}</td><td>${MOON_EMOJI[d.moon_phase] || ""} ${d.moon_pct_lit}%</td>
+      <td>${hhmm(d.moonrise)}</td><td>${hhmm(d.moonset)}</td></tr>`).join("");
+    html += `<div class="sub">Sun & moon today</div>
+      <div class="row">
+        <div class="kv"><b>First light</b>${hhmm(D.first_light)}</div>
+        <div class="kv"><b>Sunrise</b>${hhmm(D.sunrise)}</div>
+        <div class="kv"><b>Sunset</b>${hhmm(D.sunset)}</div>
+        <div class="kv"><b>Last light</b>${hhmm(D.last_light)}</div>
+        ${daylight ? `<div class="kv"><b>Daylight</b>${Math.floor(daylight)}h ${Math.round((daylight % 1) * 60)}m</div>` : ""}
+      </div>
+      <div class="row" style="align-items:center">
+        <div style="font-size:2rem">${MOON_EMOJI[D.moon_phase] || ""}</div>
+        <div class="kv"><b>Moon</b>${esc(D.moon_phase)}, ${D.moon_pct_lit}% lit</div>
+        <div class="kv"><b>Moonrise</b>${hhmm(D.moonrise)}</div>
+        <div class="kv"><b>Moonset</b>${hhmm(D.moonset)}</div>
+      </div>
+      <div class="small" style="margin-top:4px">Next new moon ${fmtDate(sm.data.next_new_moon)} · full moon ${fmtDate(sm.data.next_full_moon)}
+        <span class="muted">(the biggest tide swings come a day or two after new and full moon)</span></div>
+      <details><summary>Solunar periods today</summary><div class="small" style="margin-top:4px">${sol || "none"}</div>
+        <p class="muted small">Solunar tables are old fishing lore: "major" = moon overhead or underfoot ±1 h, "minor" =
+        moonrise/moonset ±30 min. Not proven, but they're here if you like to watch them.</p></details>
+      <details><summary>Next 8 days</summary><table class="events small"><tr class="muted"><td></td><td>Sunrise</td><td>Sunset</td>
+        <td>Moon</td><td>Rise</td><td>Set</td></tr>${week}</table></details>`;
+  }
+  body.innerHTML = html;
+}
+
 // ---------- Water temperature card ----------------------------------------------
 // Measured: SATURN-04 in Mott Basin (in-river, ~1 ft down, by Tongue Point) and the ocean buoys.
 // Model by depth lives on the currents card (Temp button); here we point to it and, if that
@@ -1344,18 +1506,21 @@ function showView() {
 
 async function refresh() {
   // Load all files in parallel. Each render function handles its own null/error case.
-  const [wind, windfc, uscg, barfc, buoys, currents, b10, bonfish, tides, cape, hammond, pw, bon, status, mott] = await Promise.all([
+  const [wind, windfc, uscg, barfc, buoys, currents, b10, bonfish, tides, cape, hammond, pw, bon, status, mott,
+         wxnow, wxfc, uv, sm] = await Promise.all([
     loadJson("wind_live"), loadJson("wind_forecast_nws"),
     loadJson("bar_status_uscg"), loadJson("bar_forecast_nws"), loadJson("waves_buoys"),
     loadJson("currents_sscofs"), loadJson("fish_buoy10_odfw"), loadJson("fish_bonneville_dart"),
     loadJson("tides_astoria"), loadJson("tides_cape_disappointment"), loadJson("tides_hammond"),
     loadJson("flow_port_westward"), loadJson("flow_bonneville"), loadJson("status"),
     loadJson("water_temp_mott_basin"),
+    loadJson("weather_now_kast"), loadJson("weather_forecast_nws"), loadJson("uv_epa"), loadJson("sun_moon"),
   ]);
   // Keep everything just loaded, so a field-log entry can record what the app showed.
-  LATEST = { wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, b10, mott };
+  LATEST = { wind, windfc, uscg, barfc, buoys, currents, tides, cape, hammond, pw, bon, b10, mott, wxnow, uv, sm };
   renderWind(wind);
   renderWindForecast(windfc, wind);
+  renderWeather(wxnow, wxfc, uv, sm);
   renderBar(uscg, barfc, buoys);
   renderCurrents(currents);
   renderWaterTemp(mott, buoys);

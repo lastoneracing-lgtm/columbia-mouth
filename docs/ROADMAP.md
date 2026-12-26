@@ -12,6 +12,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 4 | Currents map: NOAA SSCOFS surface currents, 300 m squares, ebb/flood colors, arrows, reversal line, 36 h slider, tap readout | **Done 2026-12-19** |
 | 4b | Currents below the surface: depth selector (Surface, 5–100 ft, Bottom), salinity view, tap → top-to-bottom profile. Separate source `currents_depth_sscofs`, loaded only when used | **Done 2026-12-21** |
 | 4c | Water temperature: model temperature by depth (currents card **Temp**), Water temperature card with measured Mott Basin (SATURN-04) + ocean buoys, model-vs-measured line | **Done 2026-12-21** |
+| 4d | Weather card: now (KAST: temp, feels-like, humidity, dew point, barometer + 3 h/24 h trend, visibility, clouds), 48-h hourly strip + NWS text forecast, UV (EPA), sun & moon (+ solunar). Field-log snapshot records weather, moon and UV | **Done 2026-12-26** |
 | 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish: ODFW Buoy 10 daily estimates (season stats, weekly catch/angler chart, recent days in season), Bonneville daily counts vs last year. WDFW Buoy 10 not available (site blocks scripts) | **Done 2026-12-19** (verify in-season behavior in Aug) |
 | 7 | **7a field log** (Log tab → private Google Sheet via Apps Script, GPS + auto snapshot, offline queue): **built 2026-12-19**, waiting on Chris's one-time script deploy. **7b accuracy scoring**: after real entries exist | 7a built |
@@ -33,6 +34,9 @@ Approach: get each feature working **independently and robustly**, then combine 
 - [ ] Watch model vs measured water temp at Mott Basin (first check: model ~4°F cold). If it stays off, show a correction
       or a warning. Good input for Stage 7b scoring.
 - [ ] If SATURN-03 (by-depth sensors in the main estuary) comes back on CMOP's ERDDAP, add it. Best ground truth for depth.
+- [ ] GPS: "you are here" dot on the currents and depth maps; one-tap **Fish on** button that saves GPS + snapshot
+      (including model current/salinity/temp at depth at that spot) without filling the form.
+- [ ] Optional barometer forecast (NWS has none; Open-Meteo would, needs api.open-meteo.com).
 - [ ] Workflow uses actions on Node 20 (deprecation warning only). Bump versions when convenient.
 
 ## Stage 8 visual ideas (Chris, 2026-12-19: "contour map is exactly what I was envisioning; make it fancier later")
