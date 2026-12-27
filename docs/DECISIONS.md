@@ -199,3 +199,10 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - New data this needs: SATURN-04 turbidity, a "normal flow" baseline (DART 10-yr average), NWS marine-grid wave forecast,
   a radar image, and an estimated in-river chop (from wind, fetch and wind-against-current). Hazard bands = user-set boat
   limits, not official; the Coast Guard restriction always wins.
+- 2026-12-27 follow-up (Chris): hazard bands follow the levels where **official alerts start** (or slightly below),
+  not boat size. River chop: use an official source if one exists, otherwise our own estimate shown as **Low / Med /
+  High** (no feet), from wind speed, fetch and wind-against-current. **Advanced** = every section expanded + all other
+  sensible data, even if overwhelming. Check SATURN-04 turbidity.
+- 2026-12-27: SATURN-04 turbidity checked: dataset `saturn04_30_F_Turbidity`, ~3–4 NTU recently, ~12-min samples,
+  gappy (last reading 2026-12-19). Usable as "clarity" with an age label. 12 look-and-feel options for the Conditions
+  screen: `docs/mockups/2026-12-27_looks_v1.jpg` (fonts from @fontsource via npm, all open-license).
