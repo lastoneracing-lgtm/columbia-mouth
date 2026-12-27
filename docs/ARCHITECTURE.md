@@ -156,10 +156,22 @@ error text, because error messages are published on the public status page. Test
 - Claude's own workspace can't reach most data sites unless Chris allows those
   domains in Claude settings. Live fetching happens on GitHub, which is unrestricted.
 
-## The polished app (`web/app/`, Stage 8, in progress)
-- Separate front end on the same data files. The current `web/index.html` app stays as the workbench/status view.
-- `web/app/concepts/`: layout mockups (A/B/C) + `shared.js` (data loading, time helpers, tide/current/wind lookups at a
-  reference spot, placeholder fishability score, fishing-type picker remembered in localStorage key `cm2_mode`,
-  Regs/ID/Fish-on placeholder sheets). They read `web/app/frozen/*.json` and pretend "now" = 2026-12-26 20:51Z.
-- `web/app/frozen/`: a snapshot of `web/data/` (minus the 16 MB depth file). wind_live and water_temp_mott_basin came from
-  that day's 13:17Z archive (no Synoptic token in Claude's workspace; Mott Basin was offline).
+## The app (`web/app/`, built 2026-12-27) and the workbench (`web/index.html`)
+- `web/index.html` = the **workbench**: every source in full + the Status page. Unchanged; keep it working.
+- `web/app/` = the **app** Chris uses on the water (map-first). Reads the same `web/data/*.json` files.
+  - `js/core.js`: data loading (`loadAll`, lazy `ensureDepthData` for currents_depth_sscofs, `ensureDepthGrid` for
+    `web/depth/depth.png`), helpers, tide at a longitude (blend of 3 gauges), model values at a cell/hour/depth
+    (`modelAt`), along-channel speed, next current turn, charted depth at a point, remembered settings (`cm2_ui`).
+  - `js/map.js`: canvas map (current / salinity / temp / depth layers, comet flow arrows, turning line, salmon
+    landmarks from `landmarks/salmon_landmarks.geojson`, log pins, GPS dot), pan/pinch/wheel, tap readout,
+    depth + time sliders, map-type sheet, GPS watch + last-10-min track.
+  - `js/conditions.js`: Conditions tab: Basic/Advanced, sections with ▾, alerts sheet, Plan-mode 5-day grid,
+    river chop estimate lives in logs.js (`riverChop`).
+  - `js/logs.js`: ⚡ Fish on (tap / hold menu / undo), the conditions snapshot (`buildSnapshot`, spec in
+    `docs/FISH_ON_SPEC.md`), entry page, Logs tab, sync to the Google Sheet "Catches" tab (Apps Script v2:
+    add/update by id). Entries are stored on the phone (`cm2_logs`) first; sheet URL/key shared with the workbench
+    (`cm_log_url`, `cm_log_key`).
+  - `js/main.js`: startup, tabs, ☰ menu (mode, fishing type, dark/light, settings), Regs placeholder, 5-min refresh.
+  - `app.css`: two themes via CSS variables (dark "Deep Sounding", light "Fog Line"); `fonts/` Space Grotesk (OFL).
+  - `sw.js`: network-first offline cache for `/app/`; `manifest.webmanifest` for "Add to Home screen".
+- `web/app/concepts/` + `web/app/frozen/`: the layout mockups from 2026-12-26 (frozen data). Not used by the app.

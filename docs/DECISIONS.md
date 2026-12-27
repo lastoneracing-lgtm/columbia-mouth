@@ -226,3 +226,13 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   30-ft ship channel), Desdemona Sands (shallower than ~4 ft at MLLW) and Church Hole (deep slot by Fort Columbia) are
   traced from NOAA BlueTopo depth. Other points are rough. Chris will move/rename them; the Red Line's name/usage is
   unconfirmed. Mockup: `docs/mockups/2026-12-27_landmarks_v1.jpg`.
+
+## 2026-12-27: App v1 built (`web/app/`)
+- Built from the agreed mockups: map-first screen, Conditions (Basic/Advanced), Regs placeholder, Logs, ⚡ Fish on.
+- Bar & sea "hazardous" band starts at ~10 ft seas (NWS small-craft-advisory level in our waters) or any breaking
+  bar; gauges scale 0–14 ft. River chop = our estimate (Low < 10 ≤ Med < 18 ≤ High), score = wind kt × (1 + 0.6 ×
+  against × min(current/2, 1.5)) where `against` = how directly the wind opposes the current.
+- Clarity uses USGS turbidity at Port Westward (already in flow_port_westward; live) rather than gappy SATURN-04.
+- Catches go to a new "Catches" sheet tab (Apps Script v2), keyed by an id made on the phone; a 10-second undo
+  window before the first send; edits are sent as updates; deletes are sent as type "deleted".
+- Flow "vs normal" not built yet (needs a long-term daily average); navigation aids wait on encdirect.noaa.gov.

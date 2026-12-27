@@ -24,6 +24,19 @@ github.com → your **columbia-mouth** repo → **Actions** tab → **Update dat
 Same **Actions** tab. Green check = good, red X = failed. You'll also get a GitHub email if
 a run fails. Forward it to Claude or paste it in.
 
+## The new app (https://lastoneracing-lgtm.github.io/columbia-mouth/app/)
+- **Install:** open it in Chrome on your phone → ⋮ menu → **Add to Home screen**. (The old app at /columbia-mouth/
+  stays as the "workbench" for checking every data source.)
+- **Map:** drag to pan, pinch to zoom, ◎ jumps to you. Right slider = depth (Surface → Bottom). Bottom slider = time
+  (▶ plays it). ◫ = map type (Current / Salinity / Water temp / Depth) and on/off for arrows, turning line, landmarks.
+  Tap the water for the numbers at that spot.
+- **⚡ Fish on:** tap once = logs a fish right where you are, with all conditions (UNDO for 10 s).
+  Press and hold = Fish on near me / The bite is on / Add waypoint. Tap a pin (or the Logs tab) to add details,
+  fix the time (−15 / −30 min) or move the pin.
+- **☰ menu:** On the water / Plan a trip, fishing type, Dark / Light, Settings (Google Sheet: same URL and key as
+  before; filled in automatically if you set them in the old app on this phone).
+- Catches go to the **Catches** tab of your field-log sheet. Without signal they wait on the phone and send later.
+
 ## Weather card
 - **Now**: Astoria airport (on the south shore, between Hammond and Astoria). The barometer line says whether
   pressure is steady, rising or falling over the last 3 hours ("fast" = 3+ hPa, usually weather on the way).

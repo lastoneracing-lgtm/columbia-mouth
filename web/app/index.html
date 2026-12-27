@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#06111d">
+<title>Columbia Mouth</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- MAP: the main screen. Everything floats over the map (layout from Chris's sketch, 2026-12-26). -->
+<main class="view" id="view-map">
+  <canvas id="map"></canvas>
+  <div class="top">
+    <button class="g ib" id="menu" aria-label="Menu">☰</button>
+    <div class="g pill" id="pill">Loading…</div>
+    <button class="g ib" id="layers" aria-label="Map type">◫</button>
+  </div>
+  <div class="g modetag" id="modetag" hidden>📅 PLAN</div>
+  <div class="g depth"><span id="depthlabel">Surf</span><input type="range" id="depthslider" min="0" max="16" step="1" value="0" aria-label="Depth"><span>Btm</span></div>
+  <div class="g spotinfo" id="spotinfo" hidden></div>
+  <button class="fish" id="fish" aria-label="Fish on">⚡</button>
+  <button class="g ib locate" id="locate" aria-label="Zoom to my location">◎</button>
+  <div class="g legend" id="legend"></div>
+  <div class="g time"><button id="play" aria-label="Play">▶</button><input type="range" id="timeslider" min="0" max="36" step="1" aria-label="Time"><span id="timelabel"></span></div>
+</main>
+<main class="view page" id="view-cond" hidden><div id="cond"></div></main>
+<main class="view page" id="view-regs" hidden><div id="regs"></div></main>
+<main class="view page" id="view-logs" hidden><h2>Logs</h2><div id="logs-list"></div></main>
+<nav class="tabs">
+  <button data-tab="map" class="on"><b>◈</b>Map</button>
+  <button data-tab="cond"><b>◉</b>Conditions</button>
+  <button data-tab="regs"><b>§</b>Regs</button>
+  <button data-tab="logs"><b>✎</b>Logs</button>
+</nav>
+<script src="js/core.js"></script>
+<script src="js/map.js"></script>
+<script src="js/conditions.js"></script>
+<script src="js/logs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
