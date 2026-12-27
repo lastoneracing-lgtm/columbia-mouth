@@ -217,3 +217,12 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   blue → green → orange → red; depth = the original depth colors (tide-adjusted). Flow arrows = "comet ticks"
   (tapered strokes, longer = faster), toggleable on every layer. Light theme uses the same palettes lifted ~30% toward
   white (pastel, not washed out).
+
+## 2026-12-27: Map landmarks (two toggles)
+- **Navigation aids** (buoys, markers, lights): to come from NOAA's official chart data (ENC). Needs a domain Chris
+  allows (`encdirect.noaa.gov`); not built yet.
+- **Salmon fishing landmarks** ("tribal knowledge"): `web/app/landmarks/salmon_landmarks.geojson`, a hand-editable
+  file. Draft from guide and fishing-report articles (source per feature). The Green Line / Red Line (edges of the
+  30-ft ship channel), Desdemona Sands (shallower than ~4 ft at MLLW) and Church Hole (deep slot by Fort Columbia) are
+  traced from NOAA BlueTopo depth. Other points are rough. Chris will move/rename them; the Red Line's name/usage is
+  unconfirmed. Mockup: `docs/mockups/2026-12-27_landmarks_v1.jpg`.

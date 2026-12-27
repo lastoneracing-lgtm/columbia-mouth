@@ -1,0 +1,528 @@
+{
+ "type": "FeatureCollection",
+ "_about": "Buoy 10 salmon-fishing landmarks ('tribal knowledge'). DRAFT 2026-12-27: lines, sands and Church Hole placed from NOAA BlueTopo depth + guide descriptions (see 'source'); other points ROUGH. Chris will move/tweak. kind: spot | line | area | boundary | place.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Buoy 10",
+    "kind": "spot",
+    "note": "Red #10 buoy; western edge of the fishery (N\u2013S line through it). Coho from low slack through the first half of the flood.",
+    "source": "yakimabait.com Buoy 10 report; outerescape.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -124.025,
+     46.249
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Buoy 10 line",
+    "kind": "boundary",
+    "note": "Western boundary of the Buoy 10 fishery: a north\u2013south line through Buoy 10.",
+    "source": "yakimabait.com"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -124.025,
+      46.235
+     ],
+     [
+      -124.025,
+      46.272
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Green Line",
+    "kind": "line",
+    "note": "Row of green cans along the north edge of the main ship channel; troll upstream along it on the flood, 20\u201340 ft, gear near bottom. Passes off Hammond. Traced along the north edge of the 30-ft ship channel (BlueTopo depth).",
+    "source": "nwsportsmanmag.com; hatcherytrackpnw.com; silentpursuitlures.com"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -124.01,
+      46.25
+     ],
+     [
+      -123.99,
+      46.243
+     ],
+     [
+      -123.975,
+      46.2344
+     ],
+     [
+      -123.96,
+      46.2246
+     ],
+     [
+      -123.945,
+      46.2124
+     ],
+     [
+      -123.93,
+      46.203
+     ],
+     [
+      -123.915,
+      46.1954
+     ],
+     [
+      -123.9,
+      46.1918
+     ],
+     [
+      -123.885,
+      46.1922
+     ],
+     [
+      -123.87,
+      46.1954
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Red Line",
+    "kind": "line",
+    "note": "Red buoys along the south (Oregon-shore) edge of the main ship channel; traced along the 30-ft channel's south edge (BlueTopo depth). Confirm the name/usage with Chris.",
+    "source": "inferred (red = south side of the ship channel)"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -124.01,
+      46.24
+     ],
+     [
+      -123.99,
+      46.2335
+     ],
+     [
+      -123.975,
+      46.225
+     ],
+     [
+      -123.96,
+      46.2142
+     ],
+     [
+      -123.945,
+      46.2021
+     ],
+     [
+      -123.93,
+      46.194
+     ],
+     [
+      -123.915,
+      46.1877
+     ],
+     [
+      -123.9,
+      46.185
+     ],
+     [
+      -123.885,
+      46.1855
+     ],
+     [
+      -123.87,
+      46.1891
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Markers 14\u201320",
+    "kind": "spot",
+    "note": "Mid-flood: run upstream with the current from marker 14 to 20, then choose the Green Line toward Hammond or stay left of Desdemona past the Checkerboard to the Church Hole.",
+    "source": "nbcsports.com Buoy 10 primer"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.985,
+     46.2395
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Checkerboard",
+    "kind": "spot",
+    "note": "Checkered daymark at the west end of Desdemona Sands; troll from the Green Line toward it across the river at the tide change.",
+    "source": "nwsportsmanmag.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.941,
+     46.2105
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Desdemona Dolphin",
+    "kind": "spot",
+    "note": "Marks the end of the sands; cross between Oregon and Washington downstream of it to stay off the sands.",
+    "source": "ifish.net thread"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.944,
+     46.2085
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Desdemona Sands",
+    "kind": "area",
+    "note": "Huge mid-river sand flat, above and below the bridge; dries at minus tides. Troll the edges in 20\u201330 ft near bottom; mid\u2013late flood and high slack into the first half of the ebb. Outline = shallower than ~4 ft at MLLW, traced from BlueTopo depth.",
+    "source": "theoutdoorline.com; yakimabait.com; salmontroutsteelheader.com"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.938,
+       46.209
+      ],
+      [
+       -123.925,
+       46.212
+      ],
+      [
+       -123.915,
+       46.2196
+      ],
+      [
+       -123.905,
+       46.224
+      ],
+      [
+       -123.895,
+       46.226
+      ],
+      [
+       -123.885,
+       46.226
+      ],
+      [
+       -123.875,
+       46.2178
+      ],
+      [
+       -123.865,
+       46.212
+      ],
+      [
+       -123.855,
+       46.2228
+      ],
+      [
+       -123.845,
+       46.2124
+      ],
+      [
+       -123.845,
+       46.2093
+      ],
+      [
+       -123.855,
+       46.2012
+      ],
+      [
+       -123.865,
+       46.2003
+      ],
+      [
+       -123.875,
+       46.199
+      ],
+      [
+       -123.885,
+       46.199
+      ],
+      [
+       -123.895,
+       46.199
+      ],
+      [
+       -123.905,
+       46.2012
+      ],
+      [
+       -123.915,
+       46.203
+      ],
+      [
+       -123.925,
+       46.2061
+      ],
+      [
+       -123.938,
+       46.209
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Church Hole",
+    "kind": "spot",
+    "note": "Deep slot off Fort Columbia, below the white church on the Washington shore, between Chinook and the bridge. Chinook water; 20\u201345 ft on the ebb toward Chinook Point.",
+    "source": "bestfishinginamerica.com (Buzz Ramsey); theoutdoorline.com; outerescape.com; clamdigging.info"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.9216,
+     46.2358
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Chinook Point",
+    "kind": "place",
+    "note": "Point at Fort Columbia; the ebb carries you from the Church Hole to here.",
+    "source": "clamdigging.info"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.9175,
+     46.2505
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Yellow Can",
+    "kind": "spot",
+    "note": "Buoy near the Chinook breakwater; an alternative to the crowds at Buoy 10.",
+    "source": "outerescape.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.945,
+     46.2587
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Chinook channel pilings",
+    "kind": "spot",
+    "note": "Fish run from the pilings at the Chinook channel entrance to Desdemona Sands on the incoming.",
+    "source": "riverwandereroutdoors.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.952,
+     46.258
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Hammond",
+    "kind": "place",
+    "note": "Boat basin; the main channel swings close to the Oregon shore here.",
+    "source": "hatcherytrackpnw.com; ifish.net"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.945,
+     46.2017
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Sawdust Pile",
+    "kind": "spot",
+    "note": "Oregon side toward Astoria, just before the Youngs Bay no-fishing zone. End of the outgoing through the start of the incoming; work back toward Hammond.",
+    "source": "salmontroutsteelheader.com; ifish.net"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.873,
+     46.192
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Youngs Bay (closed)",
+    "kind": "area",
+    "note": "Youngs Bay control zone: closed to sport fishing. ROUGH outline; use the official map.",
+    "source": "outerescape.com; ifish.net"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -123.875,
+       46.186
+      ],
+      [
+       -123.858,
+       46.188
+      ],
+      [
+       -123.845,
+       46.18
+      ],
+      [
+       -123.87,
+       46.176
+      ],
+      [
+       -123.875,
+       46.186
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Astoria\u2013Megler Bridge",
+    "kind": "line",
+    "note": "Fish gather near it later in the tide and season; the high span is near the Oregon end.",
+    "source": "outerescape.com"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -123.856,
+      46.191
+     ],
+     [
+      -123.861,
+      46.215
+     ],
+     [
+      -123.868,
+      46.25
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "High span \u2192 Tongue Point",
+    "kind": "line",
+    "note": "Fish follow an imaginary line from the bridge's high span to Tongue Point and the Oregon-side shallows.",
+    "source": "outerescape.com"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -123.857,
+      46.196
+     ],
+     [
+      -123.8,
+      46.203
+     ],
+     [
+      -123.766,
+      46.209
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "The Anchorage",
+    "kind": "spot",
+    "note": "Ship anchorage above the bridge; less crowded option.",
+    "source": "riverwandereroutdoors.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.815,
+     46.214
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "WA channels above the bridge",
+    "kind": "spot",
+    "note": "Three underwater channels just above the bridge on the Washington side: salmon passageways.",
+    "source": "theoutdoorline.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.845,
+     46.243
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Tongue Point",
+    "kind": "place",
+    "note": "Upstream end of the fishery on the Oregon side.",
+    "source": "outerescape.com"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.766,
+     46.209
+    ]
+   }
+  }
+ ]
+}
