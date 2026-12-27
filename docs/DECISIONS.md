@@ -206,3 +206,6 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - 2026-12-27: SATURN-04 turbidity checked: dataset `saturn04_30_F_Turbidity`, ~3–4 NTU recently, ~12-min samples,
   gappy (last reading 2026-12-19). Usable as "clarity" with an age label. 12 look-and-feel options for the Conditions
   screen: `docs/mockups/2026-12-27_looks_v1.jpg` (fonts from @fontsource via npm, all open-license).
+- 2026-12-27: **Theme picked.** Light = "Fog Line" (#5: soft grey/sea-green, Space Grotesk, no boxes) with the same faint
+  depth-ring background as dark; Dark = "Deep Sounding" (#8: navy, glowing cyan numbers, depth rings). Menu toggle
+  switches between them. Mockup: `docs/mockups/2026-12-27_theme_light_dark.jpg`.
