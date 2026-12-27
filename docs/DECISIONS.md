@@ -186,3 +186,5 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   zoom-to-my-location lower-right, time slider with play above a 4-tab bar (Map, Conditions, Regulations, Logs).
   Mode (On the water / Plan) and fishing type move into the ☰ menu to keep the map open.
 - Layout rounds now use static mockup images (cheaper than working pages): `docs/mockups/2026-12-26_layout_v1.jpg`.
+- 2026-12-27 follow-up: alerts (gale warning, bar restriction) stay on the **Conditions** tab only, not the map screen.
+  Wind on the map = toggleable arrows only. Menu gets a **Dark / Light** appearance toggle (remembered).
