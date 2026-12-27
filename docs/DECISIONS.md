@@ -188,3 +188,14 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - Layout rounds now use static mockup images (cheaper than working pages): `docs/mockups/2026-12-26_layout_v1.jpg`.
 - 2026-12-27 follow-up: alerts (gale warning, bar restriction) stay on the **Conditions** tab only, not the map screen.
   Wind on the map = toggleable arrows only. Menu gets a **Dark / Light** appearance toggle (remembered).
+
+## 2026-12-27: Conditions tab direction (mockup `docs/mockups/2026-12-27_conditions_v1.jpg`)
+- Chris: only useful info; **Basic / Advanced** toggle; each Basic section has a ▾ that opens its advanced detail.
+  Sections: Weather (next 5 h strip → 5 days, radar, barometer, UV, sun/moon), Wind at the 3 highlighted spots
+  (→ last 12 h + next 24 h + other stations), Bar & sea (Bar / Ocean / River gauges vs hazard bands for a 20–25 ft
+  boat; ⚠️ Alerts button; → CG detail, ebb forecasts, buoy swell + chop chart, forecast waves), Tide (3 gauges on one
+  chart → separately, measured vs predicted), Water (temp, salinity, turbidity, flow vs normal).
+- Plan mode's Conditions = now snapshot + a 2–5 day outlook grid.
+- New data this needs: SATURN-04 turbidity, a "normal flow" baseline (DART 10-yr average), NWS marine-grid wave forecast,
+  a radar image, and an estimated in-river chop (from wind, fetch and wind-against-current). Hazard bands = user-set boat
+  limits, not official; the Coast Guard restriction always wins.
