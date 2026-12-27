@@ -179,3 +179,10 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   edge cases and connecting live data later is a path change (`../frozen/` → `../../data/`) plus the real clock.
 - The Plan "fishability" score in `concepts/shared.js` is a placeholder (wind, gale warnings, rain, late flood). To be
   designed with Chris and checked against the field log before it's trusted.
+
+## 2026-12-26: Layout direction: map first (Chris's sketch)
+- Chris picked concept B (map first) and sketched the screen: ☰ menu top-left, current & tide summary top-center,
+  map-type button top-right, vertical depth slider on the right, ⚡ Fish on / waypoint button lower-left,
+  zoom-to-my-location lower-right, time slider with play above a 4-tab bar (Map, Conditions, Regulations, Logs).
+  Mode (On the water / Plan) and fishing type move into the ☰ menu to keep the map open.
+- Layout rounds now use static mockup images (cheaper than working pages): `docs/mockups/2026-12-26_layout_v1.jpg`.
