@@ -212,3 +212,8 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - 2026-12-27: map color + flow-line options rendered from real model data (2 PM Dec 26) in both themes:
   `docs/mockups/2026-12-27_map_colors_v1.jpg` (red/blue, coral/teal, speed glow, rust/slate, soft red/blue; arrows,
   flow lines, particle trails, comet ticks, 1-kt speed contours; salinity river→ocean palette; water temp).
+- 2026-12-27: **Map colors chosen** (`docs/mockups/2026-12-27_map_final_colors.jpg`): current = red ebb / blue flood
+  (defined squares, no smoothing); salinity = purple → blue → green → yellow (as in the original app); water temp =
+  blue → green → orange → red; depth = the original depth colors (tide-adjusted). Flow arrows = "comet ticks"
+  (tapered strokes, longer = faster), toggleable on every layer. Light theme uses the same palettes lifted ~30% toward
+  white (pastel, not washed out).
