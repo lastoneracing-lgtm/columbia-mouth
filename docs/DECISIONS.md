@@ -236,3 +236,7 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - Catches go to a new "Catches" sheet tab (Apps Script v2), keyed by an id made on the phone; a 10-second undo
   window before the first send; edits are sent as updates; deletes are sent as type "deleted".
 - Flow "vs normal" not built yet (needs a long-term daily average); navigation aids wait on encdirect.noaa.gov.
+- 2026-12-27: **Two installable apps.** Chrome treated /app/ as part of the old app (its scope "./" covered /app/).
+  The workbench manifest is now scoped to `./index.html` (start_url `./index.html`, name "Columbia Mouth Workbench",
+  id unchanged "./"), so /app/ is outside it. The app has its own manifest/scope and a new icon (cyan salmon on night
+  navy, `web/app/icons/`). The workbench keeps the wave icon.

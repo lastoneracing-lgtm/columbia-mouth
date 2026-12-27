@@ -168,7 +168,7 @@ function dataSec() {
   const st = APP.D.status?.sources || [];
   return section("data", "Data status", "", `<div class="small">${st.filter(s => s.status !== "ok").length ? `${st.filter(s => s.status !== "ok").length} sources need attention` : "All sources OK"}</div>`,
     st.map(s => `<div class="row"><span>${esc(s.name || s.source_id)}</span><span class="small ${s.status === "ok" ? "" : "warnc"}">${esc(s.status)} · ${ago(s.last_success)}</span></div>`).join("") +
-    `<a class="btn" href="../#status">Open the workbench</a>`);
+    `<a class="btn" href="../index.html#status">Open the workbench</a>`);
 }
 
 // ---------- Plan mode: snapshot + 5-day outlook ----------

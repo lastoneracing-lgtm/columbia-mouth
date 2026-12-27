@@ -20,7 +20,7 @@ function openMenu() {
     <div class="lbl">Mode</div>${opt(ui.mode === "water", "🎣 On the water", 'data-mode="water"')}${opt(ui.mode === "plan", "📅 Plan a trip", 'data-mode="plan"')}
     <div class="lbl">Fishing for</div>${FISH_TYPES.map(([id, ic, n, ready]) => ready ? opt(ui.fishType === id, `${ic} ${n}`, `data-fish="${id}"`) : `<button class="opt off" disabled>${ic} ${n}<span>soon</span></button>`).join("")}
     <div class="lbl">Appearance</div><div class="two">${opt(ui.theme === "dark", "🌙 Dark", 'data-theme="dark"')}${opt(ui.theme === "light", "☀️ Light", 'data-theme="light"')}</div>
-    <div class="lbl">More</div><button class="opt" id="m-settings">⚙️ Settings · Google Sheet</button><a class="opt" href="../">🛠️ Workbench / data status</a>
+    <div class="lbl">More</div><button class="opt" id="m-settings">⚙️ Settings · Google Sheet</button><a class="opt" href="../index.html">🛠️ Workbench / data status</a>
     <div class="small mut" style="margin-top:10px">${APP.version}</div>`, { left: true });
   body.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { ui.mode = b.dataset.mode; saveUI(); closeSheet(); applyMode(); });
   body.querySelectorAll("[data-fish]").forEach(b => b.onclick = () => { ui.fishType = b.dataset.fish; saveUI(); closeSheet(); });
