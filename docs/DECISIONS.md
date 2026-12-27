@@ -209,3 +209,6 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - 2026-12-27: **Theme picked.** Light = "Fog Line" (#5: soft grey/sea-green, Space Grotesk, no boxes) with the same faint
   depth-ring background as dark; Dark = "Deep Sounding" (#8: navy, glowing cyan numbers, depth rings). Menu toggle
   switches between them. Mockup: `docs/mockups/2026-12-27_theme_light_dark.jpg`.
+- 2026-12-27: map color + flow-line options rendered from real model data (2 PM Dec 26) in both themes:
+  `docs/mockups/2026-12-27_map_colors_v1.jpg` (red/blue, coral/teal, speed glow, rust/slate, soft red/blue; arrows,
+  flow lines, particle trails, comet ticks, 1-kt speed contours; salinity river→ocean palette; water temp).
