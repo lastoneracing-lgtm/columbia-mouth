@@ -73,7 +73,11 @@ function drawNow() {
   const waiting = needsDeep && !APP.depthData;
   const vis = (ix, iy) => { const x = X(ix), y = Y(iy); return x > -cs && x < W && y > -cs && y < H; };
 
-  // 1) water + layer colors
+  // Hi-res path (render.js): smooth 50 m water colours, stylised land, crisp coast, even arrows.
+  if (APP.depthGrid && buildBase()) {
+    drawHiRes(ctx, T, waiting);
+  } else {
+  // 1) water + layer colors (fallback while the depth grid loads: 300 m squares)
   if (ui.layer === "depth") {
     d.cells.ix.forEach((ix, k) => { const iy = d.cells.iy[k]; if (vis(ix, iy)) { ctx.fillStyle = T.water; ctx.fillRect(X(ix), Y(iy), cs + .5, cs + .5); } });
     drawDepthLayer(ctx, T);
@@ -127,6 +131,7 @@ function drawNow() {
     });
   }
 
+  }                                                                         // end of fallback drawing
   // 4) landmarks, pins, you
   if (ui.salmonMarks && MAP.marks) drawMarks(ctx, T);
   if (MAP.you) {
@@ -142,6 +147,8 @@ function drawNow() {
     ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); ctx.stroke();
   }
   updateMapLabels(waiting);
+  document.getElementById("crosshair").hidden = !APP.ui.testPick;
+  document.getElementById("testtag").hidden = !APP.ui.testPick;
 }
 
 /* Charted depth + tide at the shown hour, painted from the 50 m BlueTopo grid (cached per tide/theme). */
@@ -210,14 +217,20 @@ function drawPins(ctx) {
   ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
 }
 
+/* Where "here" is: the test crosshair (test mode), else the GPS fix, else null. */
+function spotNow() {
+  if (APP.ui.testPick) return { lat: MAP.cLat, lon: MAP.cLon, acc: 0, test: true };
+  return MAP.you;
+}
+
 // ---------- labels around the map (top pill, time, legend) ----------
 function updateMapLabels(waiting) {
   const d = APP.D.currents_sscofs, ui = APP.ui, ms = d.times[MAP.frame];
-  const spot = MAP.you || { lat: 46.215, lon: -123.955 };                       // GPS, else the channel off Hammond
+  const spot = spotNow() || { lat: 46.215, lon: -123.955 };                     // crosshair / GPS / channel off Hammond
   const k = cellAt(spot.lat, spot.lon), m = modelAt(k, MAP.frame, ui.depth), a = alongKt(m, k);
   const turn = nextTurn(k, ms), tide = tideAt(ms, spot.lon), tide2 = tideAt(ms + 1800e3, spot.lon);
   const ev = tideEvents("tides_hammond", ms, ms + 24 * 3600e3)[0];
-  const where = MAP.you ? "here" : "off Hammond";
+  const where = APP.ui.testPick ? "at crosshair" : MAP.you ? "here" : "off Hammond";
   let top;
   if (waiting) top = `<b>Loading below-surface data…</b>`;
   else if (ui.layer === "current" || ui.layer === "depth") top = a == null ? `<b>No current ${ui.depth === "surface" ? "" : "at this depth "}${where}</b>`
@@ -367,7 +380,7 @@ async function initMap() {
   MAP.canvas = document.getElementById("map");
   try { MAP.marks = await (await fetch("landmarks/salmon_landmarks.geojson")).json(); } catch (e) { MAP.marks = null; }
   initMapInput(); initMapControls();
-  ensureDepthGrid().then(drawMap);                                          // small (~0.5 MB); taps + log snapshots use it
+  ensureDepthGrid().then(() => { buildBase(); drawMap(); });                // small; hi-res map, taps and snapshots use it
   if (APP.ui.depth !== "surface" || APP.ui.layer === "sal" || APP.ui.layer === "temp") ensureDepthData().then(drawMap);
   drawMap();
 }

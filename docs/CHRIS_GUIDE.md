@@ -33,6 +33,8 @@ a run fails. Forward it to Claude or paste it in.
 - **⚡ Fish on:** tap once = logs a fish right where you are, with all conditions (UNDO for 10 s).
   Press and hold = Fish on near me / The bite is on / Add waypoint. Tap a pin (or the Logs tab) to add details,
   fix the time (−15 / −30 min) or move the pin.
+- **Testing from home:** ☰ → **🎯 Pick spot with crosshair**. Drag the map so the crosshair sits on a spot, then tap ⚡
+  (or hold it). The entry is saved there, marked TEST. Turn it off in the same menu before you go fishing.
 - **☰ menu:** On the water / Plan a trip, fishing type, Dark / Light, Settings (Google Sheet: same URL and key as
   before; filled in automatically if you set them in the old app on this phone).
 - Catches go to the **Catches** tab of your field-log sheet. Without signal they wait on the phone and send later.

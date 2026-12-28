@@ -20,6 +20,8 @@
     <button class="g ib" id="layers" aria-label="Map type">◫</button>
   </div>
   <div class="g modetag" id="modetag" hidden>📅 PLAN</div>
+  <div class="g testtag" id="testtag" hidden>🎯 TEST · pins drop at the crosshair</div>
+  <div id="crosshair" hidden></div>
   <div class="g depth"><span id="depthlabel">Surf</span><input type="range" id="depthslider" min="0" max="16" step="1" value="0" aria-label="Depth"><span>Btm</span></div>
   <div class="g spotinfo" id="spotinfo" hidden></div>
   <button class="fish" id="fish" aria-label="Fish on">⚡</button>
@@ -38,6 +40,7 @@
 </nav>
 <script src="js/core.js"></script>
 <script src="js/map.js"></script>
+<script src="js/render.js"></script>
 <script src="js/conditions.js"></script>
 <script src="js/logs.js"></script>
 <script src="js/main.js"></script>

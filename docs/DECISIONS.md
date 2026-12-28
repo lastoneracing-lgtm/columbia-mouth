@@ -240,3 +240,11 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   The workbench manifest is now scoped to `./index.html` (start_url `./index.html`, name "Columbia Mouth Workbench",
   id unchanged "./"), so /app/ is outside it. The app has its own manifest/scope and a new icon (cyan salmon on night
   navy, `web/app/icons/`). The workbench keeps the wave icon.
+
+## 2026-12-27: Map polish + test crosshair
+- Map draws at the 50 m depth-grid resolution: smooth blended colours, crisp smoothed coastline, stylised topo land
+  (looks, not accuracy, per Chris), evenly spaced arrows, smooth turning line. ~80 ms full redraw on a laptop.
+- **Test mode** (☰ → "Pick spot with crosshair"): a crosshair at the map centre; ⚡ and the hold-menu entries drop
+  there instead of at GPS. Entries are marked `test: true` (snapshot `test: true`, `place.source: "test crosshair"`,
+  notes start with "[TEST]") so later prediction work can leave them out. The top pill and Conditions "here" follow
+  the crosshair in test mode.

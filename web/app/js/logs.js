@@ -26,7 +26,7 @@ async function buildSnapshot(lat, lon, ms) {
   await Promise.all([ensureDepthData(), ensureDepthGrid()].map(p => p.catch(() => null)));
   const D = APP.D, snap = { t: new Date(ms).toISOString(), local: localTime(ms), app_version: APP.version, missing: [] };
   const miss = why => snap.missing.push(why);
-  snap.place = { lat, lon, map_depth_view: APP.ui.depth, map_layer: APP.ui.layer };
+  snap.place = { lat, lon, map_depth_view: APP.ui.depth, map_layer: APP.ui.layer, source: APP.ui.testPick ? "test crosshair" : "gps" };
   const mot = recentMotion();
   if (mot) Object.assign(snap.place, { heading_deg: Math.round(mot.heading), speed_kt: +mot.speed_kt.toFixed(1) });
   if (MAP.you) snap.place.gps_accuracy_m = Math.round(MAP.you.acc);
@@ -122,15 +122,17 @@ function riverChop(lat, lon, ms) {
 
 // ---------- creating entries ----------
 async function logEntry(type, extra = {}) {
-  if (!MAP.you) startGPS();
-  const ms = Date.now(), pos = MAP.you || null;
+  if (!MAP.you && !APP.ui.testPick) startGPS();
+  const ms = Date.now(), pos = spotNow() || null;                            // crosshair in test mode, else GPS
+  if (pos?.test) extra = { test: true, notes: "[TEST] ", ...extra };
   const e = { id: newId(), type, event_ms: ms, lat: pos?.lat ?? null, lon: pos?.lon ?? null, gps_accuracy_m: pos ? Math.round(pos.acc) : null,
     result: type === "fish_on" ? "landed" : null, needs_details: type === "fish_on", notes: "", sent: false, dirty: false, created_ms: ms, ...extra };
   if (navigator.vibrate) navigator.vibrate(type === "fish_on" ? [60, 40, 60] : 40);
   APP.logs.push(e); saveLogs(); drawMap(); renderLogs();
-  const t = toast(`<span><b>${PIN_ICON[type]} ${TYPE_NAME[type]} logged</b> · ${fmtT(ms)}${pos ? "" : "<br><span class='small'>no GPS fix yet: location added when found</span>"}</span><button class="undo">UNDO</button>`, UNDO_MS);
+  const t = toast(`<span><b>${PIN_ICON[type]} ${TYPE_NAME[type]}${e.test ? " (test)" : ""} logged</b> · ${fmtT(ms)}${pos ? "" : "<br><span class='small'>no GPS fix yet: location added when found</span>"}</span><button class="undo">UNDO</button>`, UNDO_MS);
   t.querySelector(".undo").onclick = () => { APP.logs = APP.logs.filter(x => x.id !== e.id); saveLogs(); drawMap(); renderLogs(); t.classList.remove("show"); };
   e.snapshot = await buildSnapshot(e.lat, e.lon, ms);                       // fill in conditions (may wait for data)
+  if (e.test) e.snapshot.test = true;                                       // so predictions can leave test entries out
   if (!pos) waitForFix(e);
   saveLogs();
   setTimeout(syncLogs, UNDO_MS + 500);
@@ -177,6 +179,7 @@ function summary(e) {
   return bits.join(" · ");
 }
 function title(e) {
+  if (e.test && !e.species) return `🧪 ${PIN_ICON[e.type]} ${TYPE_NAME[e.type]} (test)`;
   if (e.type === "fish_on" && e.species) return `🐟 ${e.species}${e.result === "lost" ? " (lost)" : ""}${e.kept ? " · " + e.kept.toLowerCase() : ""}${e.origin ? " · " + e.origin.toLowerCase() : ""}`;
   return `${PIN_ICON[e.type]} ${TYPE_NAME[e.type]}`;
 }

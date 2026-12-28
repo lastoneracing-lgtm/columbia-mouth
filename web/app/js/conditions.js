@@ -94,7 +94,7 @@ function windSec() {
 function barSec() {
   const cg = APP.D.bar_status_uscg?.latest, bf = APP.D.bar_forecast_nws, b = (APP.D.waves_buoys?.buoys || []).find(x => x.id === "46243");
   const main = cg?.areas?.find(a => /main/i.test(a.area)), anyBreak = cg?.areas?.some(a => a.breaks);
-  const chop = riverChop(MAP.you?.lat ?? 46.215, MAP.you?.lon ?? -123.955, Date.now());
+  const chop = riverChop(spotNow()?.lat ?? 46.215, spotNow()?.lon ?? -123.955, Date.now());
   const chopFrac = chop.level === "Low" ? 0.15 : chop.level === "Med" ? 0.5 : chop.level === "High" ? 0.85 : 0;
   const bandsNote = `<div class="src">green calm · yellow caution · orange rough · red hazardous (alert level)</div>`;
   const basic = `${gauge(`Bar · Main Ch.${cg?.restricted ? " 🚧" : ""}`, main ? seaFrac(main.max_ft) : 0, main ? `${main.min_ft}–${main.max_ft} ft${anyBreak ? " · breaks" : ""}` : "–", main && (main.max_ft >= SEA_BANDS[2] || anyBreak))}
@@ -133,18 +133,18 @@ function tideSec() {
 function waterSec() {
   const mott = APP.D.water_temp_mott_basin?.latest, buoy = (APP.D.waves_buoys?.buoys || []).find(b => b.id === "46243")?.latest;
   const pw = APP.D.flow_port_westward, bon = APP.D.flow_bonneville;
-  const spot = MAP.you || { lat: 46.215, lon: -123.955 }, k = cellAt(spot.lat, spot.lon), fi = frameAt(Date.now());
+  const spot = spotNow() || { lat: 46.215, lon: -123.955 }, k = cellAt(spot.lat, spot.lon), fi = frameAt(Date.now());
   const top = APP.depthData ? modelAt(k, fi, "surface") : null, bot = APP.depthData ? modelAt(k, fi, "bottom") : null;
   if (!APP.depthData) ensureDepthData().then(() => renderConditions());
   const turb = pw?.turbidity;
   const clarity = turb ? (turb.fnu < 5 ? "Clear" : turb.fnu < 20 ? "Slightly murky" : turb.fnu < 50 ? "Murky" : "Muddy") : null;
   const basic = `<div class="row"><span>Temp · river / ocean</span><span>${mott ? Math.round(mott.temp_f) + "°" : "–"}${stale(mott?.t)} / ${buoy?.water_temp_f ? Math.round(buoy.water_temp_f) + "°F" : "–"}</span></div>
-    <div class="row"><span>Salinity ${MAP.you ? "here" : "off Hammond"} · top / bottom</span><span>${top?.s ?? "–"} / ${bot?.s ?? "–"}${top?.s != null && bot?.s != null && bot.s - top.s > 8 ? " <span class='mut small'>salt wedge</span>" : ""}</span></div>
+    <div class="row"><span>Salinity ${spotNow() ? (APP.ui.testPick ? "at crosshair" : "here") : "off Hammond"} · top / bottom</span><span>${top?.s ?? "–"} / ${bot?.s ?? "–"}${top?.s != null && bot?.s != null && bot.s - top.s > 8 ? " <span class='mut small'>salt wedge</span>" : ""}</span></div>
     <div class="row"><span>Clarity</span><span>${clarity ? `${clarity} <span class="mut small">${turb.fnu} FNU</span>` : "–"}</span></div>
     <div class="row"><span>River flow</span><span>${pw?.net_flow ? Math.round(pw.net_flow.cfs / 1000) + "k cfs net" : "–"}${bon?.latest ? ` · dam ${bon.latest.change_3day_cfs > 0 ? "rising" : "falling"}` : ""}</span></div>`;
   const more = `<div class="row"><span>River temp · Mott Basin</span><span>${mott ? mott.temp_f + "°F, " + ago(mott.t) : "–"}</span></div>
     <div class="row"><span>Ocean temp · Clatsop Spit buoy</span><span>${buoy?.water_temp_f ?? "–"}°F</span></div>
-    <div class="row"><span>Model ${MAP.you ? "here" : "off Hammond"} · top / bottom</span><span>${top?.tf ?? "–"}° / ${bot?.tf ?? "–"}°F</span></div>
+    <div class="row"><span>Model ${spotNow() ? (APP.ui.testPick ? "at crosshair" : "here") : "off Hammond"} · top / bottom</span><span>${top?.tf ?? "–"}° / ${bot?.tf ?? "–"}°F</span></div>
     <div class="row"><span>Turbidity · Port Westward (USGS)</span><span>${turb ? turb.fnu + " FNU, " + ago(turb.t) : "–"}</span></div>
     <div class="row"><span>Mott Basin salinity</span><span>${mott?.salinity ?? "–"}</span></div>
     <div class="row"><span>Flow now (tidal) · net</span><span>${pw?.latest ? Math.round(pw.latest.cfs / 1000) + "k " + pw.latest.direction : "–"} · ${pw?.net_flow ? Math.round(pw.net_flow.cfs / 1000) + "k cfs" : "–"}</span></div>

@@ -165,6 +165,11 @@ error text, because error messages are published on the public status page. Test
   - `js/map.js`: canvas map (current / salinity / temp / depth layers, comet flow arrows, turning line, salmon
     landmarks from `landmarks/salmon_landmarks.geojson`, log pins, GPS dot), pan/pinch/wheel, tap readout,
     depth + time sliders, map-type sheet, GPS watch + last-10-min track.
+  - `js/render.js`: hi-res drawing once `web/depth/depth.png` is loaded: land mask (no data or shallower than −9 ft,
+    i.e. above ~high tide), blurred "soft" mask → smooth marching-squares coastline; water pixels (50 m) coloured by
+    bilinear blending of the 300 m model; stylised land (distance-inland "elevation" + value noise → contour lines,
+    meant to look good, not real topography); screen-space flow arrows; turning line as a zero contour.
+    Cached per hour/depth/layer/theme. map.js falls back to 300 m squares until the grid loads.
   - `js/conditions.js`: Conditions tab: Basic/Advanced, sections with ▾, alerts sheet, Plan-mode 5-day grid,
     river chop estimate lives in logs.js (`riverChop`).
   - `js/logs.js`: ⚡ Fish on (tap / hold menu / undo), the conditions snapshot (`buildSnapshot`, spec in
