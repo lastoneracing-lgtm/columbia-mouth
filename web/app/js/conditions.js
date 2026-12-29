@@ -154,16 +154,6 @@ function waterSec() {
   return section("water", "Water", "", basic, more);
 }
 
-function fishSec() {
-  const b10 = APP.D.fish_buoy10_odfw, bon = APP.D.fish_bonneville_dart, rows = [];
-  if (b10?.season) { const s = b10.season;
-    rows.push(`<div class="row"><span>Buoy 10 ${s.year} (${esc(s.status)})</span><span>${s.chinook_kept.toLocaleString()} chinook · ${s.coho_kept.toLocaleString()} coho kept</span></div>`);
-    const w = b10.weeks?.[b10.weeks.length - 1];
-    if (w) rows.push(`<div class="row"><span>Latest week ${esc(w.start)}</span><span>${w.trips} trips · ${w.total_per_angler} fish/angler</span></div>`); }
-  if (bon?.compare) rows.push(`<div class="row"><span>Bonneville, last ${bon.compare_window_days} days vs last year</span><span>${Object.entries(bon.compare).map(([k, v]) => `${k.replace("_", " ")} ${v.this_year} (${v.last_year})`).join(" · ")}</span></div>`);
-  return section("fish", "Fish counts", "", rows.join("") || "<div class='mut'>no data</div>", "<div class='src'>ODFW Buoy 10 creel report · DART Bonneville counts. Full tables in the workbench app.</div>");
-}
-
 function dataSec() {
   const st = APP.D.status?.sources || [];
   return section("data", "Data status", "", `<div class="small">${st.filter(s => s.status !== "ok").length ? `${st.filter(s => s.status !== "ok").length} sources need attention` : "All sources OK"}</div>`,
@@ -210,7 +200,7 @@ function renderConditions() {
   const a = alertsList(), adv = APP.ui.condAdvanced;
   el.innerHTML = `<div class="ctop"><div class="seg"><button data-adv="0" class="${adv ? "" : "on"}">Basic</button><button data-adv="1" class="${adv ? "on" : ""}">Advanced</button></div>
     <button class="albtn ${a.length ? "" : "none"}" id="albtn">⚠️ Alerts${a.length ? " " + a.length : ""}</button></div>
-    ${APP.ui.mode === "plan" ? planGrid() : ""}${weatherSec()}${windSec()}${barSec()}${tideSec()}${waterSec()}${adv ? fishSec() + dataSec() : ""}`;
+    ${APP.ui.mode === "plan" ? planGrid() : ""}${weatherSec()}${windSec()}${barSec()}${tideSec()}${waterSec()}${fishSec()}${adv ? dataSec() : ""}`;
   el.querySelectorAll("[data-adv]").forEach(b => b.onclick = () => { APP.ui.condAdvanced = b.dataset.adv === "1"; saveUI(); renderConditions(); });
   el.querySelector("#albtn").onclick = openAlerts;
   el.querySelectorAll(".csec[data-sec] > .ch").forEach(h => h.onclick = () => {

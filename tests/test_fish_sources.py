@@ -27,6 +27,25 @@ def test_odfw_2026_shape_and_totals():
     assert day == {**day, "date": "2026-08-01", "boats": 453, "trips": 1589, "chinook_kept": 404, "coho_kept": 226}
 
 
+def test_odfw_bank_anglers_and_released():
+    s = odfw.build(NOW)[0]["season"]
+    # The "Clatsop Spit" line of the real 2026 report (bank anglers, not in the daily rows).
+    assert s["bank"] == {"trips": 7046, "chinook_kept": 555, "coho_kept": 3274, "steelhead_kept": 0,
+                         "chinook_released": 564, "coho_released": 2634, "steelhead_released": 0}
+    # Boats + bank must equal the report's own "Combined Grand Total" line.
+    assert s["trips"] + s["bank"]["trips"] == 82147
+    assert s["chinook_kept"] + s["bank"]["chinook_kept"] == 24674
+    assert s["coho_kept"] + s["bank"]["coho_kept"] == 38459
+    assert s["released"]["coho"] > 0
+
+
+def test_odfw_report_without_bank_line(monkeypatch):
+    raw = odfw.fetch(NOW)
+    real_lines = odfw._lines
+    monkeypatch.setattr(odfw, "_lines", lambda pdf: [ln for ln in real_lines(pdf) if "Clatsop Spit" not in ln])
+    assert odfw.parse(raw, NOW)[0]["season"]["bank"] is None        # shown as "boats only", not zero
+
+
 def test_odfw_2025_unicode_hyphen_dates():
     # The 2025 PDF writes dates with a Unicode hyphen (1‐Aug) and spans 4 pages.
     now = datetime(2025, 12, 1, tzinfo=timezone.utc)

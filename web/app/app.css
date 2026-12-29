@@ -87,6 +87,9 @@ body.light .fish { box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .86rem; }
 .row:last-child { border-bottom: 0; } .row span:last-child { text-align: right; }
 .src { font-size: .72rem; color: var(--mut); margin-top: 6px; }
+/* Run-forecast table in the Fishing section: name column, then three number columns. */
+.runs { display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 3px 10px; font-size: .8rem; }
+.runs span:not(:nth-child(4n+1)) { text-align: right; }
 .strip { display: flex; gap: 4px; }
 .strip div { flex: 1; text-align: center; font-size: .75rem; padding: 4px 0; border-radius: 9px; background: var(--card); }
 .strip .ic { display: block; font-size: 1.15rem; } .strip b { display: block; font-size: 1.05rem; color: var(--accent); } .strip .rn { color: var(--flood); font-size: .72rem; }

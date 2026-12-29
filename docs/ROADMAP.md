@@ -18,6 +18,7 @@ Approach: get each feature working **independently and robustly**, then combine 
 | 8c | Map polish: 50 m map, stylised topo land, test crosshair (12-27); bigger phone-shaped map with edge stops, 5 mi more ocean currents, permanent bridge, map-fixed arrows, Now chip, back-button guard (12-29) | **Built 2026-12-29** |
 | 5 | Tide-adjusted depth: BlueTopo 50 m grid (shallowest), live/predicted tide blended Cape D→Astoria, "my boat needs X ft" highlight, tap readout | **Done 2026-12-19** |
 | 6 | Fish: ODFW Buoy 10 daily estimates (season stats, weekly catch/angler chart, recent days in season), Bonneville daily counts vs last year. WDFW Buoy 10 not available (site blocks scripts) | **Done 2026-12-19** (verify in-season behavior in Aug) |
+| 6b | Fishing section in the new app: expected bite (recent reports + high-tide time), season outlook, Oregon bank anglers added | **Built 2026-12-29**; check against reports in Aug 2027; rebuild outlook when fall 2027 forecasts are out |
 | 7 | **7a field log** (Log tab → private Google Sheet via Apps Script, GPS + auto snapshot, offline queue): **built 2026-12-19**, waiting on Chris's one-time script deploy. **7b accuracy scoring**: after real entries exist | 7a built |
 | 8 | Combine & design: overlays, go/where/when view, look and feel | |
 

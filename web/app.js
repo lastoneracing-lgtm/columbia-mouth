@@ -916,23 +916,28 @@ function bonChart(days) {
 
 function renderFish(b10, bon) {
   const body = document.querySelector("#card-fish .card-body");
-  let html = `<div class="sub">Buoy 10 · Oregon catch estimates</div>`;
+  let html = `<div class="sub">Buoy 10 · catch estimates · Oregon only</div>`;
   if (b10 && b10.data) {
     const S = b10.data.season;
+    const bank = S.bank || { trips: 0, chinook_kept: 0, coho_kept: 0, steelhead_kept: 0, chinook_released: 0, coho_released: 0 };   // Clatsop Spit bank anglers
+    const trips = S.trips + bank.trips, chinook = S.chinook_kept + bank.chinook_kept, coho = S.coho_kept + bank.coho_kept;          // boats + bank
+    const rel = S.released || { chinook: 0, coho: 0 };                                                                             // fish let go from boats
     html += `${statusBanner(b10)}
       <div class="small"><b>${S.year}</b> · ${esc(S.status)} · ${new Date(S.first_day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${new Date(S.last_day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
       <div class="fishstats">
-        <div><b>${S.trips.toLocaleString()}</b><span>angler trips</span></div>
-        <div><b>${S.chinook_kept.toLocaleString()}</b><span>Chinook kept</span></div>
-        <div><b>${S.coho_kept.toLocaleString()}</b><span>coho kept</span></div>
-        <div><b>${S.per_angler}</b><span>fish / angler</span></div></div>
+        <div><b>${trips.toLocaleString()}</b><span>angler trips</span></div>
+        <div><b>${chinook.toLocaleString()}</b><span>Chinook kept</span></div>
+        <div><b>${coho.toLocaleString()}</b><span>coho kept</span></div>
+        <div><b>${((chinook + coho + S.steelhead_kept + bank.steelhead_kept) / Math.max(1, trips)).toFixed(2)}</b><span>kept / angler</span></div></div>
+      <div class="small muted">${S.bank ? `Boats plus Clatsop Spit bank anglers (bank: ${bank.trips.toLocaleString()} trips, ${bank.chinook_kept.toLocaleString()} Chinook, ${bank.coho_kept.toLocaleString()} coho).` : "Boats only: this report has no bank-angler line."}
+        Released: ${(rel.chinook + bank.chinook_released).toLocaleString()} Chinook, ${(rel.coho + bank.coho_released).toLocaleString()} coho. The chart below is boats only.</div>
       ${b10WeekChart(b10.data.weeks)}`;
     if (S.status === "in season") {
       const last = b10.data.days.filter(d => d.trips > 0).slice(-5).reverse();
       html += `<table class="events">${last.map(d => `<tr><td>${new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" })}</td>
         <td class="r">${d.trips} trips</td><td class="r">${d.chinook_kept} Ch</td><td class="r">${d.coho_kept} Co</td><td class="r">${d.total_per_angler}/angler</td></tr>`).join("")}</table>`;
     }
-    html += `<p class="muted small">ODFW's daily estimates for the Oregon side, fishery-wide (no location detail). Washington's numbers
+    html += `<p class="muted small">ODFW's estimates for the Oregon side, fishery-wide (no location detail). Washington's numbers
       aren't included: WDFW's site doesn't allow automated access. <a href="${esc(b10.data.source_url)}" style="color:var(--accent)">ODFW report (PDF)</a></p>`;
   } else {
     html += statusBanner(b10) || `<div class="banner error">Unavailable: no ODFW Buoy 10 data</div>`;

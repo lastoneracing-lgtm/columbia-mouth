@@ -392,14 +392,17 @@ and limits. Quirks and request details below apply to all three.
   (off-season, or before the first report is posted).
 - **Format:** "Catch Summary Report", one row per day: `D-Mon` + 13 numbers: boats, trips, kept
   Chinook/coho/steelhead/total, per-angler Chinook/coho/steelhead/total, released Chinook/coho/steelhead.
-  A "Total" row ends each week. Dates may use `-`, `‐` (U+2010) or `–`. 2025 spans 4 pages, 2026 is 1 page.
+  These daily rows are **boat anglers only**. One season line, "Clatsop Spit" (12 numbers, no boats column), is
+  the Oregon bank anglers; the 2024 report has no such line. A "Total" row ends each week. Dates may use `-`, `‐` (U+2010) or `–`. 2025 spans 4 pages, 2026 is 1 page.
   Plain text extraction garbles rows next to the "Week NN" label, so lines are rebuilt from word positions
   (`extract_words`, grouped by height).
 - **Self-check:** daily `total_kept` must add up to each weekly Total (±3). A mismatch puts the source in `warning`.
 - **Season logic:** "in season" if it's this year's report and the newest day with trips is within 7 days. Zero-trip
   padding days (late Oct) are excluded from first/last day.
-- **Output `data` (schema_version 1):** `{"source_url", "season": {"year", "status", "first_day", "last_day", "trips",
-  "chinook_kept", "coho_kept", "steelhead_kept", "per_angler"}, "weeks": [{"start", "end", "boats", "trips",
+- **Output `data` (schema_version 2):** `{"source_url", "season": {"year", "status", "first_day", "last_day", "trips",
+  "chinook_kept", "coho_kept", "steelhead_kept", "per_angler", "released": {"chinook", "coho", "steelhead"},
+  "bank": {"trips", "chinook_kept", "coho_kept", "steelhead_kept", "chinook_released", "coho_released",
+  "steelhead_released"} or null}, "weeks": [{"start", "end", "boats", "trips",
   "chinook_kept", "coho_kept", "total_kept", "total_per_angler"}], "days": [{"date", "boats", "trips", "chinook_kept",
   "coho_kept", "steelhead_kept", "total_kept", "chinook_per_angler", "coho_per_angler", "total_per_angler",
   "chinook_released", "coho_released", "steelhead_released"}]}`
@@ -408,6 +411,21 @@ and limits. Quirks and request details below apply to all three.
   retention rules), but `wdfw.wa.gov` returns 403 to scripts (Varnish edge block), and WDFW's open-data creel
   datasets on data.wa.gov don't cover Buoy 10 (checked 2026-12-19). **We don't circumvent blocks.** If WDFW
   publishes Buoy 10 to data.wa.gov later, add it as its own source.
+
+---
+
+## `web/fish/outlook.json`: season outlook and expected bite (hand-built, not a live source)
+- **Built by:** `python -m tools.build_fish_outlook` (needs internet; run each winter and when new forecasts come out,
+  then commit the file). Edit `SEASON`, `DATA_YEARS`, `RUNS` and `HISTORY` at the top of that script first.
+- **Inputs:** ODFW Buoy 10 daily PDFs 2023-2026; NOAA high-tide predictions for Astoria (station 9439040); run
+  forecasts typed from the ODFW/WDFW
+  [2026 Fall Joint Staff Report](https://www.dfw.state.or.us/fish/OSCRP/CRM/reports/26_reports/2026%20OR%20WA%20Fall%20Joint%20Staff%20Report.pdf)
+  (also Buoy 10 totals for both states, 2021-2025) and the
+  [2027 spring/summer forecasts](https://www.dfw.state.or.us/fish/OSCRP/CRM/docs/2027/2027%20Spring-Summer%20Forecasts.pdf).
+  The 2026 both-state totals are ODFW's preliminary year-end harvest summary.
+- **Shape:** `{"built", "season", "data_years", "test": {...}, "days": {"YYYY-MM-DD": {"typical", "high_h", "factor"}},
+  "runs": [{"name", "fc_prev", "actual_prev", "fc"}], "runs_note", "history": [{"year", "trips", "chinook", "coho"}]}`
+- **Used by:** `web/app/js/fish.js`. **Test:** `tests/test_fish_outlook.py`.
 
 ---
 

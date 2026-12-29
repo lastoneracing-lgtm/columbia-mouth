@@ -4,6 +4,8 @@ ODFW posts one PDF per season, updated during the Aug–Sept fishery:
     https://www.dfw.state.or.us/fish/OSCRP/CRM/sport_fishery_updates/docs/B10_<YEAR>.pdf
 Each day has: estimated boats, angler trips, Chinook/coho/steelhead kept, catch
 per angler, and released fish. Weekly "Total" rows let us self-check the parsing.
+Those daily rows are BOAT anglers only. Bank anglers on Clatsop Spit are a single
+season-total line near the bottom of the report (some years don't have it).
 
 These are fishery-wide numbers for the Oregon side (ODFW's estimates from creel
 sampling). They have NO location within the Buoy 10 area. Where fish were caught
@@ -26,7 +28,7 @@ from pipeline.core.http import FetchError, get_bytes
 
 SOURCE_ID = "fish_buoy10_odfw"
 NAME = "Buoy 10 catch – Oregon (ODFW)"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2                    # 2: added season.released and season.bank
 MAX_AGE_MINUTES = 400 * 24 * 60    # seasonal data; staleness is judged by in-season logic below
 
 URL = "https://www.dfw.state.or.us/fish/OSCRP/CRM/sport_fishery_updates/docs/B10_{year}.pdf"
@@ -38,6 +40,10 @@ MONTHS = {"Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12}
 NUM = r"[\d,]+(?:\.\d+)?"
 ROW_RE = re.compile(rf"(?:^|\s)(\d{{1,2}})[-‐–]({'|'.join(MONTHS)})\s+((?:{NUM}\s+){{12}}{NUM})(?:\s|$)")
 TOTAL_RE = re.compile(rf"(?:^|\s)Total\s+((?:{NUM}\s+){{12}}{NUM})(?:\s|$)")
+
+# The bank-angler season line. No boats column, so 12 numbers: trips, kept C/Co/St/Total,
+# per-angler C/Co/St/Total, released C/Co/St.
+BANK_RE = re.compile(rf"Clatsop Spit\s+((?:{NUM}\s+){{11}}{NUM})(?:\s|$)")
 
 
 def _nums(s: str) -> list[float]:
@@ -123,6 +129,18 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
     }
     season["per_angler"] = round((season["chinook_kept"] + season["coho_kept"] + season["steelhead_kept"])
                                  / max(1, season["trips"]), 2)
+    # Released fish for the season (boats), added up from the daily rows.
+    season["released"] = {sp: sum(r[f"{sp}_released"] for r in rows) for sp in ("chinook", "coho", "steelhead")}
+    # Clatsop Spit bank anglers, or None if this year's report has no such line.
+    season["bank"] = None
+    for ln in lines:
+        b = BANK_RE.search(ln)
+        if b:
+            v = _nums(b.group(1))
+            season["bank"] = {"trips": int(v[0]), "chinook_kept": int(v[1]), "coho_kept": int(v[2]),
+                              "steelhead_kept": int(v[3]), "chinook_released": int(v[9]),
+                              "coho_released": int(v[10]), "steelhead_released": int(v[11])}
+            break
     warning = ("daily rows don't add up to ODFW weekly totals for " + ", ".join(mismatches)) if mismatches else ""
     if year == now.year and 8 <= now.month <= 9 and (now.date() - last_day).days > 4:
         warning = (warning + "; " if warning else "") + f"newest ODFW day is {last_day} (report not updated?)"

@@ -278,3 +278,20 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **Bug fix:** map went blank after visiting another tab: a redraw while the map tab was hidden (GPS fix, 5-min refresh)
   ran with a 0-size canvas and set the map center to NaN. drawNow now skips drawing when hidden; clampView resets a
   bad center to the opening view as a safety net.
+
+## 2026-12-29: Fishing outlook and expected bite
+- **Catch counts now include Oregon bank anglers** (ODFW's "Clatsop Spit" line) and released fish, labeled
+  "Oregon only". Washington is left out for now (Chris is looking at ways to get it).
+- **Tide tests** on daily catch per angler, Aug 1 to Sep 30, 2023-2026 (season trend and weekday removed,
+  each season predicted from the others):
+  - Tide *size*: no useful effect.
+  - *Clock time* of the first daytime high tide: real-looking effect. About 25% better than normal when the high
+    is around 5-9 AM, about 20% worse around 11 AM-1 PM. Every held-out season improved. Cause unknown.
+- **Expected bite = average of the last 5 reported days, adjusted by high-tide time.** Average miss on fish
+  hooked per angler (mean 1.16, 207 days): typical-for-date 0.56, last 5 days 0.37, last 5 + tide 0.31.
+  With reports 3 days old it was 0.39, 7 days old 0.51. Older than 7 days falls back to typical-for-date.
+- **Run forecasts are shown but do not change the estimate.** 2015-2026 the fall Chinook forecast did not predict
+  catch per angler better than a plain average, and coho forecasts did no better.
+- **Caveats:** four seasons of daily (not hourly) data, and several ideas were tried before this one worked.
+  August 2027 is the real test: compare the estimate with ODFW's reports, and drop the factor if it doesn't help.
+- **Hand-built file, not a pipeline source** (`web/fish/outlook.json`): these inputs change a few times a year.

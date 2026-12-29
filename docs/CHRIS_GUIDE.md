@@ -45,6 +45,12 @@ a run fails. Forward it to Claude or paste it in.
   before; filled in automatically if you set them in the old app on this phone).
 - Catches go to the **Catches** tab of your field-log sheet. Without signal they wait on the phone and send later.
 
+## Fishing section (Conditions tab)
+- **Expected today:** fish hooked (kept or released) per angler, Oregon boats. In season it uses the last 5 days
+  of ODFW reports, nudged up or down by what time high tide is. It's an estimate, not a promise.
+- **Tap ▾** for best and slowest tide days, this season's counts, run forecasts and past seasons.
+- Before August it shows the season opening date and the best tide days.
+
 ## Weather card
 - **Now**: Astoria airport (on the south shore, between Hammond and Astoria). The barometer line says whether
   pressure is steady, rising or falling over the last 3 hours ("fast" = 3+ hPa, usually weather on the way).

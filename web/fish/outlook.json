@@ -1,0 +1,394 @@
+{
+ "built": "2026-12-29",
+ "season": 2027,
+ "data_years": [
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "test": {
+  "avg_miss_recent": 0.37,
+  "avg_miss_recent_tide": 0.309,
+  "days_tested": 207,
+  "mean_rate": 1.16
+ },
+ "days": {
+  "2027-08-01": {
+   "typical": 0.65,
+   "high_h": 13.97,
+   "factor": 0.9
+  },
+  "2027-08-02": {
+   "typical": 0.65,
+   "high_h": 14.68,
+   "factor": 0.97
+  },
+  "2027-08-03": {
+   "typical": 0.64,
+   "high_h": 15.35,
+   "factor": 1.05
+  },
+  "2027-08-04": {
+   "typical": 0.64,
+   "high_h": 16.02,
+   "factor": 1.13
+  },
+  "2027-08-05": {
+   "typical": 0.65,
+   "high_h": 16.67,
+   "factor": 1.19
+  },
+  "2027-08-06": {
+   "typical": 0.66,
+   "high_h": null,
+   "factor": 1.26
+  },
+  "2027-08-07": {
+   "typical": 0.69,
+   "high_h": 5.7,
+   "factor": 1.26
+  },
+  "2027-08-08": {
+   "typical": 0.72,
+   "high_h": 6.75,
+   "factor": 1.22
+  },
+  "2027-08-09": {
+   "typical": 0.74,
+   "high_h": 7.93,
+   "factor": 1.1
+  },
+  "2027-08-10": {
+   "typical": 0.74,
+   "high_h": 9.23,
+   "factor": 0.95
+  },
+  "2027-08-11": {
+   "typical": 0.75,
+   "high_h": 10.52,
+   "factor": 0.84
+  },
+  "2027-08-12": {
+   "typical": 0.77,
+   "high_h": 11.6,
+   "factor": 0.8
+  },
+  "2027-08-13": {
+   "typical": 0.81,
+   "high_h": 12.45,
+   "factor": 0.81
+  },
+  "2027-08-14": {
+   "typical": 0.85,
+   "high_h": 13.15,
+   "factor": 0.84
+  },
+  "2027-08-15": {
+   "typical": 0.89,
+   "high_h": 13.77,
+   "factor": 0.88
+  },
+  "2027-08-16": {
+   "typical": 0.93,
+   "high_h": 14.3,
+   "factor": 0.93
+  },
+  "2027-08-17": {
+   "typical": 0.95,
+   "high_h": 14.8,
+   "factor": 0.99
+  },
+  "2027-08-18": {
+   "typical": 1.01,
+   "high_h": 15.23,
+   "factor": 1.04
+  },
+  "2027-08-19": {
+   "typical": 1.09,
+   "high_h": 15.63,
+   "factor": 1.08
+  },
+  "2027-08-20": {
+   "typical": 1.16,
+   "high_h": 16.0,
+   "factor": 1.12
+  },
+  "2027-08-21": {
+   "typical": 1.25,
+   "high_h": 16.38,
+   "factor": 1.17
+  },
+  "2027-08-22": {
+   "typical": 1.31,
+   "high_h": 16.87,
+   "factor": 1.21
+  },
+  "2027-08-23": {
+   "typical": 1.37,
+   "high_h": 5.85,
+   "factor": 1.26
+  },
+  "2027-08-24": {
+   "typical": 1.43,
+   "high_h": 6.98,
+   "factor": 1.2
+  },
+  "2027-08-25": {
+   "typical": 1.46,
+   "high_h": 8.38,
+   "factor": 1.05
+  },
+  "2027-08-26": {
+   "typical": 1.49,
+   "high_h": 9.83,
+   "factor": 0.9
+  },
+  "2027-08-27": {
+   "typical": 1.49,
+   "high_h": 11.03,
+   "factor": 0.82
+  },
+  "2027-08-28": {
+   "typical": 1.49,
+   "high_h": 11.98,
+   "factor": 0.8
+  },
+  "2027-08-29": {
+   "typical": 1.49,
+   "high_h": 12.75,
+   "factor": 0.82
+  },
+  "2027-08-30": {
+   "typical": 1.48,
+   "high_h": 13.43,
+   "factor": 0.86
+  },
+  "2027-08-31": {
+   "typical": 1.46,
+   "high_h": 14.08,
+   "factor": 0.91
+  },
+  "2027-09-01": {
+   "typical": 1.46,
+   "high_h": 14.72,
+   "factor": 0.98
+  },
+  "2027-09-02": {
+   "typical": 1.43,
+   "high_h": 15.33,
+   "factor": 1.05
+  },
+  "2027-09-03": {
+   "typical": 1.4,
+   "high_h": 15.93,
+   "factor": 1.12
+  },
+  "2027-09-04": {
+   "typical": 1.36,
+   "high_h": 16.53,
+   "factor": 1.18
+  },
+  "2027-09-05": {
+   "typical": 1.38,
+   "high_h": 5.47,
+   "factor": 1.26
+  },
+  "2027-09-06": {
+   "typical": 1.38,
+   "high_h": 6.47,
+   "factor": 1.24
+  },
+  "2027-09-07": {
+   "typical": 1.38,
+   "high_h": 7.6,
+   "factor": 1.14
+  },
+  "2027-09-08": {
+   "typical": 1.37,
+   "high_h": 8.85,
+   "factor": 1.0
+  },
+  "2027-09-09": {
+   "typical": 1.4,
+   "high_h": 10.08,
+   "factor": 0.87
+  },
+  "2027-09-10": {
+   "typical": 1.41,
+   "high_h": 11.1,
+   "factor": 0.82
+  },
+  "2027-09-11": {
+   "typical": 1.44,
+   "high_h": 11.88,
+   "factor": 0.8
+  },
+  "2027-09-12": {
+   "typical": 1.42,
+   "high_h": 12.53,
+   "factor": 0.81
+  },
+  "2027-09-13": {
+   "typical": 1.48,
+   "high_h": 13.08,
+   "factor": 0.84
+  },
+  "2027-09-14": {
+   "typical": 1.47,
+   "high_h": 13.58,
+   "factor": 0.87
+  },
+  "2027-09-15": {
+   "typical": 1.47,
+   "high_h": 14.02,
+   "factor": 0.9
+  },
+  "2027-09-16": {
+   "typical": 1.43,
+   "high_h": 14.42,
+   "factor": 0.94
+  },
+  "2027-09-17": {
+   "typical": 1.42,
+   "high_h": 14.8,
+   "factor": 0.99
+  },
+  "2027-09-18": {
+   "typical": 1.41,
+   "high_h": 15.2,
+   "factor": 1.03
+  },
+  "2027-09-19": {
+   "typical": 1.45,
+   "high_h": 15.65,
+   "factor": 1.08
+  },
+  "2027-09-20": {
+   "typical": 1.41,
+   "high_h": 16.18,
+   "factor": 1.14
+  },
+  "2027-09-21": {
+   "typical": 1.39,
+   "high_h": 5.8,
+   "factor": 1.26
+  },
+  "2027-09-22": {
+   "typical": 1.33,
+   "high_h": 6.92,
+   "factor": 1.21
+  },
+  "2027-09-23": {
+   "typical": 1.27,
+   "high_h": 8.23,
+   "factor": 1.07
+  },
+  "2027-09-24": {
+   "typical": 1.19,
+   "high_h": 9.52,
+   "factor": 0.92
+  },
+  "2027-09-25": {
+   "typical": 1.19,
+   "high_h": 10.6,
+   "factor": 0.84
+  },
+  "2027-09-26": {
+   "typical": 1.17,
+   "high_h": 11.45,
+   "factor": 0.81
+  },
+  "2027-09-27": {
+   "typical": 1.18,
+   "high_h": 12.18,
+   "factor": 0.8
+  },
+  "2027-09-28": {
+   "typical": 1.14,
+   "high_h": 12.83,
+   "factor": 0.82
+  },
+  "2027-09-29": {
+   "typical": 1.16,
+   "high_h": 13.45,
+   "factor": 0.86
+  },
+  "2027-09-30": {
+   "typical": 1.07,
+   "high_h": 14.05,
+   "factor": 0.91
+  }
+ },
+ "runs": [
+  {
+   "name": "Fall Chinook",
+   "fc_prev": 636500,
+   "actual_prev": null,
+   "fc": null
+  },
+  {
+   "name": "Coho",
+   "fc_prev": 358700,
+   "actual_prev": null,
+   "fc": null
+  },
+  {
+   "name": "Spring Chinook",
+   "fc_prev": 228700,
+   "actual_prev": 205573,
+   "fc": 206100
+  },
+  {
+   "name": "Summer Chinook",
+   "fc_prev": 41000,
+   "actual_prev": 39872,
+   "fc": 31200
+  },
+  {
+   "name": "Sockeye",
+   "fc_prev": 274900,
+   "actual_prev": 75042,
+   "fc": 121200
+  }
+ ],
+ "runs_note": "2027 fall Chinook and coho forecasts aren't out yet (usually late winter). 2026 fall totals aren't final; the September estimate for fall Chinook was 657,000.",
+ "history": [
+  {
+   "year": 2021,
+   "trips": 105865,
+   "chinook": 20789,
+   "coho": 37031
+  },
+  {
+   "year": 2022,
+   "trips": 85975,
+   "chinook": 28748,
+   "coho": 8953
+  },
+  {
+   "year": 2023,
+   "trips": 79802,
+   "chinook": 18630,
+   "coho": 10136
+  },
+  {
+   "year": 2024,
+   "trips": 102324,
+   "chinook": 18653,
+   "coho": 35520
+  },
+  {
+   "year": 2025,
+   "trips": 109548,
+   "chinook": 33254,
+   "coho": 43612
+  },
+  {
+   "year": 2026,
+   "trips": 132623,
+   "chinook": 33283,
+   "coho": 64490
+  }
+ ]
+}

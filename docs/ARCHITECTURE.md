@@ -145,6 +145,7 @@ error text, because error messages are published on the public status page. Test
 |---|---|
 | `tools/probe_synoptic.py` | Lists Synoptic wind stations near the mouth (Actions → "Probe Synoptic stations") |
 | `tools/dump_fixture.py` | Prints a source's raw live response for saving as a test fixture, when Claude's workspace can't reach that API but GitHub can |
+| `tools/build_fish_outlook.py` | Builds `web/fish/outlook.json` (season outlook, tide-time factors); run by hand each winter |
 
 ## Known limitations
 - GitHub's scheduled jobs can run a few minutes late, and sometimes skip at busy times.
@@ -187,6 +188,7 @@ error text, because error messages are published on the public status page. Test
     tab, then the spot readout, then warns; a 2nd press within 2.5 s leaves the app.
   - `js/conditions.js`: Conditions tab: Basic/Advanced, sections with ▾, alerts sheet, Plan-mode 5-day grid,
     river chop estimate lives in logs.js (`riverChop`).
+  - `js/fish.js`: the Fishing section on the Conditions tab (expected bite, outlook, Oregon counts).
   - `js/logs.js`: ⚡ Fish on (tap / hold menu / undo), the conditions snapshot (`buildSnapshot`, spec in
     `docs/FISH_ON_SPEC.md`), entry page, Logs tab, sync to the Google Sheet "Catches" tab (Apps Script v2:
     add/update by id). Entries are stored on the phone (`cm2_logs`) first; sheet URL/key shared with the workbench
