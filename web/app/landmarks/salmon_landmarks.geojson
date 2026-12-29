@@ -359,22 +359,6 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Hammond",
-    "kind": "place",
-    "note": "Boat basin; the main channel swings close to the Oregon shore here.",
-    "source": "hatcherytrackpnw.com; ifish.net"
-   },
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     -123.945,
-     46.2017
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
     "name": "Sawdust Pile",
     "kind": "spot",
     "note": "Oregon side toward Astoria, just before the Youngs Bay no-fishing zone. End of the outgoing through the start of the incoming; work back toward Hammond.",

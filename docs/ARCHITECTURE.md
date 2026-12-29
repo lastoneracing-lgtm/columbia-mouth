@@ -179,6 +179,10 @@ error text, because error messages are published on the public status page. Test
     Cached per hour/depth/layer/theme. map.js falls back to 300 m squares until the grid loads.
   - `js/bridge.js`: the Astoria–Megler Bridge, always drawn: deck, piers, cantilever main truss and the seven
     Washington-side trusses, heights shifted sideways (~20° oblique look), exaggerated when zoomed out.
+  - `js/places.js`: town names (kept entirely on land: the dot + name slide inland up to ~56 px if they'd touch
+    water, bigger towns placed first, no overlaps, never cut off at the screen edge) and bay names (on the water).
+  - Icons: `icons/icon-*.png` (any) and `icons/icon-maskable-*.png` (Android crops these to a shape, so the badge sits
+    inside the 80% safe zone). Built by Claude from `depth_outer.png` (coastline) + the salinity palette.
   - Back button (main.js `initBackButton`): one "guard" history entry; back closes a sheet, then returns to the map
     tab, then the spot readout, then warns; a 2nd press within 2.5 s leaves the app.
   - `js/conditions.js`: Conditions tab: Basic/Advanced, sections with ▾, alerts sheet, Plan-mode 5-day grid,

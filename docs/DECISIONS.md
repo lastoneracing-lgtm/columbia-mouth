@@ -265,3 +265,12 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   published 46.2173/−123.8629). Layout from published span lengths.
 - **Time bar** moved down to the bottom of the map area (the 62 px gap under it is gone); **Now** chip added.
 - **Back button:** history "guard" entry; closes menus/cards/tabs first, then double-press to exit.
+
+## 2026-12-29: Town/bay labels, new app icon
+- **Town labels** always on (places.js). Rule from Chris: text must stay over land so it never hides river data; it's
+  fine to move a town's dot to make that work. Bays (Baker, Youngs, Cathlamet, Grays) are labeled on the water.
+  The Hammond "place" point was removed from salmon_landmarks.geojson (it's a town label now).
+- **App icon:** Chris picked concept "D": round badge of the real river-mouth coastline, water coloured with the
+  salinity palette (green ocean → purple river), thin gradient ring, #101e2c background (also the opening-screen colour).
+  Separate maskable icons so Android's circle crop doesn't cut the ring. The workbench keeps its old icon.
+- **Pending (Chris: "don't change it yet"):** replace the ⚡ Fish on button with the stacked "FISH / ON" text badge (concept 4).

@@ -156,6 +156,7 @@ function drawNow() {
   }                                                                         // end of fallback drawing
   // 4) the bridge (always shown), landmarks, pins, you
   drawBridge(ctx, T);
+  drawPlaces(ctx, T);                                                       // town + bay names (places.js)
   if (ui.salmonMarks && MAP.marks) drawMarks(ctx, T);
   if (MAP.you) {
     const [x, y] = toXY(MAP.you.lat, MAP.you.lon);
