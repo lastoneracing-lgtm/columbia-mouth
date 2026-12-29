@@ -248,3 +248,20 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
   there instead of at GPS. Entries are marked `test: true` (snapshot `test: true`, `place.source: "test crosshair"`,
   notes start with "[TEST]") so later prediction work can leave them out. The top pill and Conditions "here" follow
   the crosshair in test mode.
+
+## 2026-12-29: Bigger phone-shaped map, bridge, back button, Now
+- **Map extent:** scrollable area = W −124.25 E −123.59 S 45.84 N 46.64 (~32 × 55 mi, roughly phone-shaped).
+  Base map (water, land topo, coast) from a new 100 m grid `depth_outer.png` (~316 KB once, cached). The 50 m grid
+  stays for the fishing area. Panning stops at the edges and you can't zoom out past "fills the screen" (Chris: scrolling
+  into blank space felt wrong).
+- **Currents box grew** ~5 mi seaward, ~5.5 mi upriver, ~3 mi north/south. To keep data small, squares outside the old
+  box (except upriver) are merged 3×3 (900 m): `currents_sscofs` schema 1 → 2 (~390 → ~510 KB as served),
+  `currents_depth_sscofs` schema 2 → 3 (~1.9 → ~2.3 MB). Both apps updated in the same commit (workbench draws merged
+  cells as 3x squares). Chris was told ~500–600 KB / ~3 MB before agreeing.
+- **Edge fade:** model colours fade over the last ~3.6 km so the data area has no hard edge.
+- **Arrows** are now on a map-fixed grid (move with the map while dragging; Chris found screen-fixed arrows odd).
+- **Bridge** always drawn (bridge.js); the landmark line for it is no longer drawn. Heights shift sideways, not up,
+  because the bridge runs N–S. Path: Astoria 46.1898/−123.8555 → Point Ellice 46.2445/−123.8715 (midpoint matches the
+  published 46.2173/−123.8629). Layout from published span lengths.
+- **Time bar** moved down to the bottom of the map area (the 62 px gap under it is gone); **Now** chip added.
+- **Back button:** history "guard" entry; closes menus/cards/tabs first, then double-press to exit.

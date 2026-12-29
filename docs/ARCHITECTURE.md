@@ -165,11 +165,22 @@ error text, because error messages are published on the public status page. Test
   - `js/map.js`: canvas map (current / salinity / temp / depth layers, comet flow arrows, turning line, salmon
     landmarks from `landmarks/salmon_landmarks.geojson`, log pins, GPS dot), pan/pinch/wheel, tap readout,
     depth + time sliders, map-type sheet, GPS watch + last-10-min track.
-  - `js/render.js`: hi-res drawing once `web/depth/depth.png` is loaded: land mask (no data or shallower than −9 ft,
+  - Map extent (2026-12-29): the scrollable map is the wide base-map box (`MAP_BOX` in map.js = `depth_outer.json`);
+    `clampView()` keeps the screen inside it (no blank space) and sets the minimum zoom. Map scale uses fixed
+    constants (`DLON0`, `DLAT0`), not the data file's grid, so a bigger data box never changes the scale.
+  - `js/render.js`: two depth grids (outer 100 m drawn first, inner 50 m on top; pictures overlap at the seam so
+    there's no hairline); land topo always from the outer grid's distance-inland in meters so contours run across the
+    seam; model colours fade out over the last ~3.6 km of model data; merged 900 m offshore cells fill their 3x3 spots;
+    flow arrows sit on a grid fixed to the map (√2 spacing steps) so they move with it when dragged.
+    Original notes: hi-res drawing once `web/depth/depth.png` is loaded: land mask (no data or shallower than −9 ft,
     i.e. above ~high tide), blurred "soft" mask → smooth marching-squares coastline; water pixels (50 m) coloured by
     bilinear blending of the 300 m model; stylised land (distance-inland "elevation" + value noise → contour lines,
     meant to look good, not real topography); screen-space flow arrows; turning line as a zero contour.
     Cached per hour/depth/layer/theme. map.js falls back to 300 m squares until the grid loads.
+  - `js/bridge.js`: the Astoria–Megler Bridge, always drawn: deck, piers, cantilever main truss and the seven
+    Washington-side trusses, heights shifted sideways (~20° oblique look), exaggerated when zoomed out.
+  - Back button (main.js `initBackButton`): one "guard" history entry; back closes a sheet, then returns to the map
+    tab, then the spot readout, then warns; a 2nd press within 2.5 s leaves the app.
   - `js/conditions.js`: Conditions tab: Basic/Advanced, sections with ▾, alerts sheet, Plan-mode 5-day grid,
     river chop estimate lives in logs.js (`riverChop`).
   - `js/logs.js`: ⚡ Fish on (tap / hold menu / undo), the conditions snapshot (`buildSnapshot`, spec in

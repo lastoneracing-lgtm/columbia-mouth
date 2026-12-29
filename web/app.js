@@ -382,7 +382,12 @@ function renderCurrents(env) {
   const sea = d.cells.seaward_deg.map(a => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)]);
   // Lookup grid → cell index, to find neighbors for the reversal line.
   const lookup = new Int32Array(d.grid.nx * d.grid.ny).fill(-1);
-  d.cells.ix.forEach((ix, k) => { lookup[d.cells.iy[k] * d.grid.nx + ix] = k; });
+  d.cells.ix.forEach((ix, k) => {
+    // schema v2: offshore "size 3" cells are 3x3 merged blocks stored at their center square; every one of the
+    // 9 squares they cover points at them, so taps and neighbor checks work the same as normal squares
+    const h = ((d.cells.size?.[k] || 1) - 1) / 2, iy = d.cells.iy[k];
+    for (let dy = -h; dy <= h; dy++) for (let dx = -h; dx <= h; dx++) lookup[(iy + dy) * d.grid.nx + ix + dx] = k;
+  });
   // Default hour: the frame closest to now.
   const now = Date.now();
   let nearest = 0;
@@ -546,7 +551,7 @@ function drawCurrents() {
   if (!canvas) return;
   // Size the canvas to its on-screen width, at the device's pixel density for sharp lines.
   const cssW = canvas.clientWidth || 340, dpr = window.devicePixelRatio || 1;
-  const cell = cssW / d.grid.nx, cssH = cell * d.grid.ny;
+  const cell = cssW / d.grid.nx, cssH = cell * d.grid.ny, cellPx = cell;
   canvas.style.height = cssH + "px";
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
   const ctx = canvas.getContext("2d");
@@ -556,8 +561,9 @@ function drawCurrents() {
 
   // 1) Cells: water base color, then ebb/flood tint by speed (full color at 3 kt).
   const waiting = needsDepth() && !CURD;                       // depth file not here yet
-  d.cells.ix.forEach((ix, k) => {
-    const iy = d.cells.iy[k];
+  d.cells.ix.forEach((ix0, k) => {
+    // merged 3x3 blocks: draw one square 3x as big, starting one square left/up of the stored center
+    const sz = d.cells.size?.[k] || 1, h = (sz - 1) / 2, ix = ix0 - h, iy = d.cells.iy[k] + h, cell = cellPx * sz;
     const L = waiting ? null : layerAt(k);
     // No value at this depth (too shallow) → darker square, so the deep channels stand out.
     ctx.fillStyle = L ? "#16324a" : "#0f2232"; ctx.fillRect(X(ix), Y(iy), cell + 0.5, cell + 0.5);
@@ -597,7 +603,7 @@ function drawCurrents() {
   ctx.strokeStyle = "rgba(232,240,245,0.85)"; ctx.lineWidth = 1;
   if (CURUI.mode === "current") d.cells.ix.forEach((ix, k) => {
     const iy = d.cells.iy[k];
-    if (ix % 3 || iy % 3) return;
+    if ((d.cells.size?.[k] || 1) === 1 && (ix % 3 || iy % 3)) return;           // merged blocks always get one arrow
     const L = waiting ? null : layerAt(k);
     if (!L || L.u == null || L.v == null) return;
     const u = L.u, v = L.v;

@@ -1,0 +1,330 @@
+{
+ "source": "NOAA BlueTopo (Office of Coast Survey), CC0",
+ "tile_index": "BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261228_131942.gpkg",
+ "tiles": [
+  {
+   "tile": "BH42K5J9",
+   "delivered": "2026-12-10 21:32:05"
+  },
+  {
+   "tile": "BH42L5J9",
+   "delivered": "2026-12-10 21:31:51"
+  },
+  {
+   "tile": "BH42K5JB",
+   "delivered": "2026-12-10 21:31:54"
+  },
+  {
+   "tile": "BH42L5JB",
+   "delivered": "2026-12-10 21:32:18"
+  },
+  {
+   "tile": "BH42K5JC",
+   "delivered": "2026-12-10 21:32:03"
+  },
+  {
+   "tile": "BH42L5JC",
+   "delivered": "2026-12-10 21:32:04"
+  },
+  {
+   "tile": "BH42K5J5",
+   "delivered": "2026-12-11 14:51:53"
+  },
+  {
+   "tile": "BH42L5J5",
+   "delivered": "2026-12-11 14:51:28"
+  },
+  {
+   "tile": "BH42K5J6",
+   "delivered": "2026-12-11 14:52:38"
+  },
+  {
+   "tile": "BH42L5J6",
+   "delivered": "2026-12-11 14:50:27"
+  },
+  {
+   "tile": "BH42K5J7",
+   "delivered": "2026-12-11 14:54:56"
+  },
+  {
+   "tile": "BH42L5J7",
+   "delivered": "2026-12-11 14:55:19"
+  },
+  {
+   "tile": "BH42K5J8",
+   "delivered": "2026-12-11 14:55:36"
+  },
+  {
+   "tile": "BH42L5J8",
+   "delivered": "2026-12-11 14:55:21"
+  },
+  {
+   "tile": "BH42L5JD",
+   "delivered": "2026-12-10 21:30:59"
+  },
+  {
+   "tile": "BH42K5JD",
+   "delivered": "2026-12-10 21:29:44"
+  },
+  {
+   "tile": "BH42L5JF",
+   "delivered": "2026-12-10 21:29:43"
+  },
+  {
+   "tile": "BH42K5JF",
+   "delivered": "2026-12-10 21:29:33"
+  },
+  {
+   "tile": "BH42N5JG",
+   "delivered": "2026-12-10 21:29:42"
+  },
+  {
+   "tile": "BH42M5JG",
+   "delivered": "2026-12-10 21:31:37"
+  },
+  {
+   "tile": "BH42L5JG",
+   "delivered": "2026-12-10 21:30:08"
+  },
+  {
+   "tile": "BH42K5JG",
+   "delivered": "2026-12-10 21:29:00"
+  },
+  {
+   "tile": "BH42N5JH",
+   "delivered": "2026-12-10 21:29:09"
+  },
+  {
+   "tile": "BH42M5JH",
+   "delivered": "2026-12-10 21:30:02"
+  },
+  {
+   "tile": "BH42L5JH",
+   "delivered": "2026-12-10 21:28:29"
+  },
+  {
+   "tile": "BH42K5JH",
+   "delivered": "2026-12-10 21:28:41"
+  },
+  {
+   "tile": "BH42M5J9",
+   "delivered": "2026-12-10 21:32:20"
+  },
+  {
+   "tile": "BH42N5J9",
+   "delivered": "2026-12-10 21:32:11"
+  },
+  {
+   "tile": "BH42M5JB",
+   "delivered": "2026-12-10 21:32:07"
+  },
+  {
+   "tile": "BH42N5JB",
+   "delivered": "2026-12-10 21:32:09"
+  },
+  {
+   "tile": "BH42M5JC",
+   "delivered": "2026-12-10 21:32:19"
+  },
+  {
+   "tile": "BH42N5JC",
+   "delivered": "2026-12-10 21:32:02"
+  },
+  {
+   "tile": "BH42M5J5",
+   "delivered": "2026-12-11 14:52:41"
+  },
+  {
+   "tile": "BH42N5J5",
+   "delivered": "2026-12-11 14:55:16"
+  },
+  {
+   "tile": "BH42M5J6",
+   "delivered": "2026-12-11 14:54:58"
+  },
+  {
+   "tile": "BH42N5J6",
+   "delivered": "2026-12-11 14:50:43"
+  },
+  {
+   "tile": "BH42M5J7",
+   "delivered": "2026-12-11 14:54:48"
+  },
+  {
+   "tile": "BH42N5J7",
+   "delivered": "2026-12-11 14:52:01"
+  },
+  {
+   "tile": "BH42M5J8",
+   "delivered": "2026-12-11 14:51:39"
+  },
+  {
+   "tile": "BH42N5J8",
+   "delivered": "2026-12-11 14:53:50"
+  },
+  {
+   "tile": "BH42M5JD",
+   "delivered": "2026-12-10 21:30:48"
+  },
+  {
+   "tile": "BH42N5JD",
+   "delivered": "2026-12-10 21:29:25"
+  },
+  {
+   "tile": "BH42M5JF",
+   "delivered": "2026-12-10 21:28:30"
+  },
+  {
+   "tile": "BH42N5JF",
+   "delivered": "2026-12-10 21:29:17"
+  },
+  {
+   "tile": "BH42P5J5",
+   "delivered": "2026-12-11 14:55:48"
+  },
+  {
+   "tile": "BH42P5J6",
+   "delivered": "2026-12-11 14:52:55"
+  },
+  {
+   "tile": "BH42P5J7",
+   "delivered": "2026-12-11 14:56:01"
+  },
+  {
+   "tile": "BH42P5JH",
+   "delivered": "2026-12-10 21:32:27"
+  },
+  {
+   "tile": "BH42P5JG",
+   "delivered": "2026-12-10 21:32:40"
+  },
+  {
+   "tile": "BH42P5JF",
+   "delivered": "2026-12-10 21:32:41"
+  },
+  {
+   "tile": "BH42P5JD",
+   "delivered": "2026-12-10 21:32:23"
+  },
+  {
+   "tile": "BH42P5J8",
+   "delivered": "2026-12-11 14:55:11"
+  },
+  {
+   "tile": "BH42P5JC",
+   "delivered": "2026-12-10 21:32:14"
+  },
+  {
+   "tile": "BH42P5JB",
+   "delivered": "2026-12-10 21:31:56"
+  },
+  {
+   "tile": "BH42P5J9",
+   "delivered": "2026-12-10 21:32:13"
+  },
+  {
+   "tile": "BH42Q5JH",
+   "delivered": "2026-12-10 21:32:25"
+  },
+  {
+   "tile": "BH42Q5JG",
+   "delivered": "2026-12-10 21:32:34"
+  },
+  {
+   "tile": "BH42Q5JF",
+   "delivered": "2026-12-10 21:32:37"
+  },
+  {
+   "tile": "BH42Q5JD",
+   "delivered": "2026-12-10 21:32:36"
+  },
+  {
+   "tile": "BH42Q5JB",
+   "delivered": "2026-12-10 21:32:15"
+  },
+  {
+   "tile": "BH42Q5J9",
+   "delivered": "2026-12-10 21:32:00"
+  },
+  {
+   "tile": "BH42R5J8",
+   "delivered": "2026-12-10 17:08:30"
+  },
+  {
+   "tile": "BH42R5JC",
+   "delivered": "2026-12-10 17:08:16"
+  },
+  {
+   "tile": "BH42R5JB",
+   "delivered": "2026-12-10 17:08:11"
+  },
+  {
+   "tile": "BH42R5J9",
+   "delivered": "2026-12-10 17:08:33"
+  },
+  {
+   "tile": "BH42S5JC",
+   "delivered": "2026-12-10 17:08:22"
+  },
+  {
+   "tile": "BH42S5JB",
+   "delivered": "2026-12-10 17:08:39"
+  },
+  {
+   "tile": "BH42S5J9",
+   "delivered": "2026-12-10 17:08:35"
+  },
+  {
+   "tile": "BH42T5JC",
+   "delivered": "2026-12-10 17:08:09"
+  },
+  {
+   "tile": "BH42T5JB",
+   "delivered": "2026-12-10 17:08:19"
+  },
+  {
+   "tile": "BH42T5J9",
+   "delivered": "2026-12-10 17:08:23"
+  },
+  {
+   "tile": "BH42V5JB",
+   "delivered": "2026-12-10 17:08:25"
+  },
+  {
+   "tile": "BH42V5J9",
+   "delivered": "2026-12-10 17:08:15"
+  }
+ ],
+ "built": "2026-12-29T18:50:12Z",
+ "grid": {
+  "west": -124.25,
+  "north": 46.64,
+  "dlon": 0.00129858,
+  "dlat": 0.00089831,
+  "nx": 509,
+  "ny": 891,
+  "cell_m": 100,
+  "row0": "north"
+ },
+ "encoding": {
+  "value": "R*256+G",
+  "depth_m": "value/100 - 20",
+  "alpha0": "land/no data",
+  "datum": "depth below MLLW (negative = dries at MLLW)",
+  "aggregation": "shallowest in cell"
+ },
+ "mllw_in_navd88": [
+  {
+   "lon": -124.0463,
+   "m": -0.141
+  },
+  {
+   "lon": -123.945,
+   "m": -0.017
+  },
+  {
+   "lon": -123.7683,
+   "m": 0.066
+  }
+ ]
+}

@@ -2,7 +2,13 @@
 
 Run from the repo root (needs rasterio, numpy, pillow, pyogrio, shapely, and network access to
 noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com):
-    python -m tools.build_depth_grid
+    python -m tools.build_depth_grid            # inner 50 m grid → depth.png / depth.json
+    python -m tools.build_depth_grid outer      # wide 100 m base map → depth_outer.png / depth_outer.json
+
+Two grids (2026-12-29): the 50 m inner grid covers the fishing area (Buoy 10 → Tongue Point) in detail;
+the 100 m OUTER grid is the wide, phone-shaped base map (ocean, coast, more river and land) drawn underneath.
+For the outer grid the tiles are read from their built-in reduced-resolution copies ("overviews"), so the
+download is a few MB per tile instead of the full 4 m data.
 
 What it does:
   1. Reads the BlueTopo tile index (GeoPackage) and finds the tiles covering our box.
@@ -29,9 +35,14 @@ import numpy as np
 from pipeline import config
 
 BUCKET = "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com"
-BOX = {"west": -124.12, "east": -123.72, "south": 46.15, "north": 46.32}   # same box as the currents map
-CELL_M = 50
 LAT0 = 46.23
+# name → (box, cell size m, which overview to read: None = full resolution, 1 = ~16 m, 2 = ~32 m …)
+GRIDS = {
+    "depth": ({"west": -124.12, "east": -123.72, "south": 46.15, "north": 46.32}, 50, None),   # the v1 currents box
+    # roughly phone-shaped (≈1.75 tall : 1 wide): Seaside → Willapa Bay, 8–10 km of ocean, upriver past Svensen
+    "depth_outer": ({"west": -124.25, "east": -123.59, "south": 45.84, "north": 46.64}, 100, 2),
+}
+BOX, CELL_M, OVERVIEW = GRIDS["depth"]        # set per run by main()
 DLAT = CELL_M / 111_320.0
 DLON = CELL_M / (111_320.0 * np.cos(np.radians(LAT0)))
 
@@ -62,7 +73,11 @@ def tile_list():
     return [(r["tile"], r["GeoTIFF_Link"], str(r["Delivered_Date"])) for r in rows if r["GeoTIFF_Link"]], gpkg
 
 
-def main():
+def main(name="depth"):
+    global BOX, CELL_M, OVERVIEW, DLAT, DLON
+    BOX, CELL_M, OVERVIEW = GRIDS[name]
+    DLAT = CELL_M / 111_320.0
+    DLON = CELL_M / (111_320.0 * np.cos(np.radians(LAT0)))
     import rasterio
     from rasterio.transform import from_origin
     from rasterio.warp import Resampling, reproject
@@ -77,7 +92,8 @@ def main():
     tiles, index_name = tile_list()
     print(f"{len(tiles)} tiles from {index_name}")
     for tile, url, delivered in tiles:
-        with rasterio.open(f"/vsicurl/{url}") as src:
+        opts = {} if OVERVIEW is None else {"overview_level": OVERVIEW}   # reduced-resolution copy for the wide grid
+        with rasterio.open(f"/vsicurl/{url}", **opts) as src:
             band = src.read(1)                                                # full 4 m Elevation band
             part = np.full((ny, nx), np.nan, dtype="float32")
             reproject(band, part, src_transform=src.transform, src_crs=src.crs, src_nodata=np.nan,
@@ -99,7 +115,7 @@ def main():
     rgba[..., 1] = value % 256
     rgba[..., 3] = np.where(water, 255, 0)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(rgba, "RGBA").save(OUT_DIR / "depth.png", optimize=True)
+    Image.fromarray(rgba, "RGBA").save(OUT_DIR / f"{name}.png", optimize=True)
 
     meta = {
         "source": "NOAA BlueTopo (Office of Coast Survey), CC0",
@@ -112,11 +128,12 @@ def main():
                      "datum": "depth below MLLW (negative = dries at MLLW)", "aggregation": "shallowest in cell"},
         "mllw_in_navd88": [{"lon": lo, "m": off} for lo, off in MLLW_IN_NAVD88],
     }
-    (OUT_DIR / "depth.json").write_text(json.dumps(meta, indent=1))
+    (OUT_DIR / f"{name}.json").write_text(json.dumps(meta, indent=1))
     d = depth[water]
     print(f"grid {nx}x{ny}, water cells {water.sum()}, depth range {d.min():.1f} to {d.max():.1f} m, "
-          f"png {(OUT_DIR / 'depth.png').stat().st_size // 1024} KB")
+          f"png {(OUT_DIR / f'{name}.png').stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main("depth_outer" if sys.argv[1:] == ["outer"] else "depth")

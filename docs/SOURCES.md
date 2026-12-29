@@ -291,21 +291,25 @@ and limits. Quirks and request details below apply to all three.
   - per hour: `u[0, 0, idx]`, `v[0, 0, idx]` (time 0, sigma layer 0 = **surface**, m/s), `zeta[0, idx]` (m), `time` (s since 2018-01-01).
   - Variables are uncompressed. u/v chunks are (1, 4, 144470), so each read pulls ~2–5 MB. A full run is ~35 s.
 - **Reuse:** if the published file's `cycle` equals the newest cycle, it's republished without reading NOAA.
-- **Processing:** model elements in BOX (W −124.12, E −123.72, S 46.15, N 46.32) are averaged into
-  300 m squares. Empty squares are filled from the nearest model cell when it's within 0.75× that cell's
+- **Processing:** model elements in BOX are averaged into 300 m squares. BOX (v2, 2026-12-29) is 161×100 squares:
+  the v1 box (W −124.12, S 46.15, 103×64) plus 27 squares (~5 mi) seaward, 31 upriver past Tongue Point, 18 south and
+  18 north, added as whole squares so every old square keeps its exact position. Outside the v1 box (except upriver)
+  squares are **merged 3×3** (900 m) by `coarse_groups()`: ocean currents vary slowly, and it keeps the file ~500 KB
+  as served. A merged block is stored at its center square with `size: 3`. Empty squares are filled from the nearest model cell when it's within 0.75× that cell's
   own spacing + 100 m (fills offshore, doesn't spill onto land). Per square, "seaward" axis = principal
   axis of hourly u/v, oriented toward the mean (residual) surface flow, or west if that's weak.
   The app colors along-axis speed: + ebb (red), − flood (blue). The reversal line is drawn between neighbors of
   opposite sign (both ≥ 0.25 kt).
-- **Output `data` (schema_version 1):**
+- **Output `data` (schema_version 2; v2 = bigger box + `cells.size`):**
   ```json
   {"model", "cycle": "...Z",
    "grid": {"west", "south", "dlon", "dlat", "nx", "ny", "cell_m"},
-   "cells": {"ix": [...], "iy": [...], "depth_m": [...], "seaward_deg": [...]},   // water squares only
+   "cells": {"ix": [...], "iy": [...], "depth_m": [...], "seaward_deg": [...],    // water squares only
+             "size": [1 | 3, ...]},           // 3 = a 3x3 merged block centred on (ix, iy); covers ix-1..ix+1, iy-1..iy+1
    "units": {"u": "cm/s east", "v": "cm/s north", "z": "cm, model datum"},
    "frames": [{"t": "...Z", "u": [int...], "v": [int...], "z": [int...]}, ...]}   // f000..f036
   ```
-  ~1.6 MB JSON (~370 KB gzipped, which is how GitHub Pages serves it).
+  ~2.2 MB JSON (~510 KB gzipped, which is how GitHub Pages serves it). v1 was ~1.6 MB / ~390 KB.
 - **Fixture:** `tests/fixtures/sscofs_box_subset.npz`, real output (cycle 2026-12-19 21Z), every 4th
   element/node in the box, hours 0/3/6. Rebuild: `python -m tools.make_sscofs_fixture`.
 - **Not archived** by us: NOAA keeps every run on the same S3 bucket (2024 onward). Re-read a past run
@@ -331,10 +335,11 @@ and limits. Quirks and request details below apply to all three.
   layer's center and the bottom → bottom layer; deeper than the water at that hour → null.
 - **Levels:** 5, 10 … 100 ft below the surface (a level lists only squares that ever get that deep during the run),
   plus **Bottom** (the model's bottom layer, ~7% of the depth above the bottom) and surface salinity.
-- **Output `data` (schema_version 2; v2 added temperature `tf0` / `tf`, whole °F):**
+- **Output `data` (schema_version 3; v2 added temperature `tf0` / `tf`, whole °F; v3 = bigger box + `cells.size`,
+  same merged squares as the surface file via the shared `coarse_groups()`):**
   ```json
   {"model", "cycle": "...Z", "grid": {same as currents_sscofs},
-   "cells": {"ix": [...], "iy": [...], "max_depth_ft": [...]},       // water squares, same set as the surface map
+   "cells": {"ix": [...], "iy": [...], "max_depth_ft": [...], "size": [1 | 3, ...]},   // same squares as the surface map
    "levels": [{"ft": 5, "cells": [index into cells...]}, ...],        // which squares each depth covers
    "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)"},
    "frames": [{"t": "...Z",
@@ -343,8 +348,8 @@ and limits. Quirks and request details below apply to all three.
                "levels": [{"u": [...], "v": [...], "s": [...], "tf": [...]}, ...]}, // aligned with levels[i].cells
               ...]}                                                     // f000..f036
   ```
-  Speeds are **tenths of a knot** (not cm/s like the surface file) and temperature whole °F, to keep it ~1.9 MB as
-  served (~16 MB raw JSON).
+  Speeds are **tenths of a knot** (not cm/s like the surface file) and temperature whole °F, to keep it ~2.3 MB as
+  served (~21 MB raw JSON; v2 was ~1.9 / 16 MB). The read takes ~4–5 min in the workspace.
 - **Temperature check (2026-12-21 22:00 PT run):** model surface at Mott Basin 41–42°F vs SATURN-04 measured 45.9°F
   (reading 8 h old). One data point, but the model may run cold in the upper estuary in winter. Keep comparing.
 - **Fixture:** `tests/fixtures/sscofs_depth_subset.npz`, real output (cycle 2026-12-21 21Z), every 4th cell/node,
@@ -356,7 +361,12 @@ and limits. Quirks and request details below apply to all three.
 
 ---
 
-## Static: tide-adjusted depth grid (`web/depth/depth.png` + `depth.json`), not a pipeline source
+## Static: tide-adjusted depth grids (`web/depth/depth.png` / `depth_outer.png` + `.json`), not a pipeline source
+- **Two grids (2026-12-29):** `depth` = 50 m, the v1 box (detail for the fishing area). `depth_outer` = 100 m,
+  W −124.25 E −123.59 S 45.84 N 46.64 (509×891, ~316 KB): the app's whole scrollable base map, roughly phone-shaped
+  (Seaside → Willapa Bay). Built with `python -m tools.build_depth_grid outer` from the tiles' built-in overview
+  level 2 (~16–32 m) instead of full resolution. The app's scroll limits (`MAP_BOX` in `web/app/js/map.js`) must
+  match this box (a test checks).
 - **Built by:** `python -m tools.build_depth_grid` (needs `requirements-tools.txt`). Re-run when BlueTopo updates
   our tiles (see `depth.json` → `tiles[].delivered`) or at least each season: the mouth shoals and gets dredged.
 - **Upstream:** NOAA BlueTopo (Office of Coast Survey, CC0), `https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/`.

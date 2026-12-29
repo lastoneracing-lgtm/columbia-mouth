@@ -39,3 +39,26 @@ def test_bar_channel_is_deep():
     r0, r1 = int((g["north"] - 46.27) / g["dlat"]), int((g["north"] - 46.24) / g["dlat"])
     c0, c1 = int((-124.08 - g["west"]) / g["dlon"]), int((-124.03 - g["west"]) / g["dlon"])
     assert np.nanmax(depth[r0:r1, c0:c1]) > 15
+
+
+# ---- the wide base-map grid (depth_outer.png, 100 m, added 2026-12-29) ----
+
+def test_outer_grid_matches_metadata_and_covers_inner():
+    meta = json.loads((DEPTH_DIR / "depth_outer.json").read_text())
+    px = np.array(Image.open(DEPTH_DIR / "depth_outer.png").convert("RGBA")).astype(int)
+    g, inner = meta["grid"], json.loads((DEPTH_DIR / "depth.json").read_text())["grid"]
+    assert px.shape[:2] == (g["ny"], g["nx"])
+    # the wide grid must fully contain the detailed one (the app draws the detailed one on top)
+    assert g["west"] <= inner["west"] and g["north"] >= inner["north"]
+    assert g["west"] + g["nx"] * g["dlon"] >= inner["west"] + inner["nx"] * inner["dlon"]
+    assert g["north"] - g["ny"] * g["dlat"] <= inner["north"] - inner["ny"] * inner["dlat"]
+    # the app's scroll limits (MAP_BOX in web/app/js/map.js) are this box: keep them in sync
+    js = (config.REPO_ROOT / "web" / "app" / "js" / "map.js").read_text()
+    assert f'west: {g["west"]}' in js and f'north: {g["north"]}' in js
+
+
+def test_outer_grid_has_ocean_and_land():
+    px = np.array(Image.open(DEPTH_DIR / "depth_outer.png").convert("RGBA")).astype(int)
+    water = px[..., 3] > 0
+    assert 0.25 < water.mean() < 0.75
+    assert water[:, :20].mean() > 0.95                       # west edge is open ocean

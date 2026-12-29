@@ -43,14 +43,35 @@ function themeCol() {
 function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 
 // ---------- geometry ----------
-function cellSize() { const g = APP.D.currents_sscofs.grid; return (MAP.H / g.ny) * 1.6 * MAP.zoom; }  // px per 300 m square
+// One 300 m model square in degrees. Fixed numbers (not read from the data file) so the map scale never
+// changes when the data file's box changes. Zoom 1 = the old 64-square-tall box filling 1.6 screen heights.
+const DLON0 = 0.0038957, DLAT0 = 0.0026949, REF_ROWS = 64;
+// The whole map you can scroll around (= the wide depth grid, depth_outer.json). Panning stops at these edges.
+const MAP_BOX = { west: -124.25, east: -123.59, south: 45.84, north: 46.64 };
+function cellSize() { return (MAP.H / REF_ROWS) * 1.6 * MAP.zoom; }          // px per 300 m square
 function toXY(lat, lon) {
-  const g = APP.D.currents_sscofs.grid, cs = cellSize();
-  return [MAP.W / 2 + (lon - MAP.cLon) / g.dlon * cs, MAP.H / 2 - (lat - MAP.cLat) / g.dlat * cs];
+  const cs = cellSize();
+  return [MAP.W / 2 + (lon - MAP.cLon) / DLON0 * cs, MAP.H / 2 - (lat - MAP.cLat) / DLAT0 * cs];
 }
 function toLL(x, y) {
-  const g = APP.D.currents_sscofs.grid, cs = cellSize();
-  return [MAP.cLat - (y - MAP.H / 2) / cs * g.dlat, MAP.cLon + (x - MAP.W / 2) / cs * g.dlon];
+  const cs = cellSize();
+  return [MAP.cLat - (y - MAP.H / 2) / cs * DLAT0, MAP.cLon + (x - MAP.W / 2) / cs * DLON0];
+}
+/* Smallest zoom where the map box still fills the whole screen (no blank space at any edge). */
+function minZoom() {
+  if (!MAP.W || !MAP.H) return 0.1;
+  const cs1 = MAP.H / REF_ROWS * 1.6;                                         // px per square at zoom 1
+  return Math.max(MAP.W / ((MAP_BOX.east - MAP_BOX.west) / DLON0 * cs1), MAP.H / ((MAP_BOX.north - MAP_BOX.south) / DLAT0 * cs1));
+}
+const MAX_ZOOM = 8;
+/* Keep the view inside the map box: zoom no further out than minZoom, and the center far enough from each
+   edge that the screen never shows past it. Called before every draw, so pan, pinch, wheel, "locate",
+   and phone rotation are all covered. */
+function clampView() {
+  MAP.zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, MAP.zoom));
+  const cs = cellSize(), halfLon = MAP.W / 2 / cs * DLON0, halfLat = MAP.H / 2 / cs * DLAT0;
+  MAP.cLon = Math.max(MAP_BOX.west + halfLon, Math.min(MAP_BOX.east - halfLon, MAP.cLon));
+  MAP.cLat = Math.max(MAP_BOX.south + halfLat, Math.min(MAP_BOX.north - halfLat, MAP.cLat));
 }
 
 // ---------- drawing ----------
@@ -63,8 +84,9 @@ function drawNow() {
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   MAP.W = W; MAP.H = H;
+  clampView();                                                              // never show past the map's edges
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const T = themeCol(), g = d.grid, cs = cellSize(), fi = MAP.frame, ui = APP.ui;
+  const T = themeCol(), g = d.grid, cs = cellSize() * g.dlon / DLON0, fi = MAP.frame, ui = APP.ui;
   const [x0, y0] = toXY(g.south + g.ny * g.dlat, g.west);                     // top-left of the model grid
   const X = ix => x0 + ix * cs, Y = iy => y0 + (g.ny - 1 - iy) * cs;
   ctx.fillStyle = T.land; ctx.fillRect(0, 0, W, H);
@@ -132,7 +154,8 @@ function drawNow() {
   }
 
   }                                                                         // end of fallback drawing
-  // 4) landmarks, pins, you
+  // 4) the bridge (always shown), landmarks, pins, you
+  drawBridge(ctx, T);
   if (ui.salmonMarks && MAP.marks) drawMarks(ctx, T);
   if (MAP.you) {
     const [x, y] = toXY(MAP.you.lat, MAP.you.lon);
@@ -188,6 +211,7 @@ function drawMarks(ctx, T) {
       const n = gm.coordinates[0].length, cx = gm.coordinates[0].reduce((a, c) => a + c[0], 0) / n, cy = gm.coordinates[0].reduce((a, c) => a + c[1], 0) / n;
       const [x, y] = toXY(cy, cx); ctx.fillStyle = closed ? "#ff8a80" : T.mark; ctx.fillText(p.name, x - ctx.measureText(p.name).width / 2, y);
     } else if (gm.type === "LineString") {
+      if (/Megler Bridge/.test(p.name)) continue;                            // drawn permanently by bridge.js
       const col = p.name === "Green Line" ? "#3ddc84" : p.name === "Red Line" ? "#ff6b6b" : p.kind === "boundary" ? T.ink : T.mark;
       ctx.beginPath(); gm.coordinates.forEach((c, i) => { const [x, y] = toXY(c[1], c[0]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.strokeStyle = col; ctx.lineWidth = /Bridge/.test(p.name) ? 3 : 2; ctx.setLineDash(p.kind === "boundary" || p.name.includes("→") ? [6, 4] : []); ctx.stroke(); ctx.setLineDash([]);
@@ -240,6 +264,7 @@ function updateMapLabels(waiting) {
   document.getElementById("pill").innerHTML = `${top}<br>Tide ${tide == null ? "?" : tide.toFixed(1)} ft ${tide2 > tide ? "↑" : "↓"}${ev ? ` · ${ev.type.toLowerCase()} ${ev.v.toFixed(1)} at ${fmtT(ev.t)}` : ""}`;
   const isNow = Math.abs(ms - Date.now()) < 1800e3;
   document.getElementById("timelabel").textContent = `${Math.abs(ms - Date.now()) > 20 * 3600e3 ? fmtWd(ms) + " " : ""}${fmtT(ms)}${isNow ? " · now" : ""}`;
+  document.getElementById("nowbtn").hidden = MAP.frame === frameAt(Date.now());   // "Now" chip only when away from now
   document.getElementById("depthlabel").textContent = depthName(ui.depth, true);
   const L = document.getElementById("legend");
   if (ui.layer === "current") L.innerHTML = `<span class="ebb">● ebb</span><span class="flood">● flood</span>${ui.turnLine ? `<span class="turn">— turning</span>` : ""}`;
@@ -276,15 +301,16 @@ function initMapInput() {
   cv.addEventListener("pointermove", e => {
     if (!pts.has(e.pointerId) || !start) return;
     pts.set(e.pointerId, [e.offsetX, e.offsetY]);
-    const g = APP.D.currents_sscofs.grid;
     if (pts.size === 1 && start.pts.size === 1) {                           // one finger: pan
       const [sx, sy] = [...start.pts.values()][0], [x, y] = pts.get(e.pointerId);
       if (Math.hypot(x - sx, y - sy) > 6) moved = true;
       const cs = cellSize();
-      MAP.cLon = start.lon - (x - sx) / cs * g.dlon; MAP.cLat = start.lat + (y - sy) / cs * g.dlat;
+      MAP.cLon = start.lon - (x - sx) / cs * DLON0; MAP.cLat = start.lat + (y - sy) / cs * DLAT0;
+      clampView();                                                          // stop at the edge (no blank space)
     } else if (pts.size === 2 && start.pts.size === 2) {                    // two fingers: pinch zoom
       const [a, b] = [...pts.values()], [a0, b0] = [...start.pts.values()];
-      MAP.zoom = Math.max(0.5, Math.min(8, start.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.hypot(a0[0] - b0[0], a0[1] - b0[1])));
+      MAP.zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, start.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.hypot(a0[0] - b0[0], a0[1] - b0[1])));
+      clampView();
       moved = true;
     }
     drawMap();
@@ -294,7 +320,7 @@ function initMapInput() {
     pts.delete(e.pointerId); start = pts.size ? { lat: MAP.cLat, lon: MAP.cLon, zoom: MAP.zoom, pts: new Map(pts) } : null;
   };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", e => { pts.delete(e.pointerId); start = null; });
-  cv.addEventListener("wheel", e => { e.preventDefault(); MAP.zoom = Math.max(0.5, Math.min(8, MAP.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); drawMap(); }, { passive: false });
+  cv.addEventListener("wheel", e => { e.preventDefault(); MAP.zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, MAP.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); drawMap(); }, { passive: false });
   window.addEventListener("resize", drawMap);
   document.getElementById("spotinfo").addEventListener("click", () => { MAP.tapInfo = null; showSpotInfo(); drawMap(); });
 }
@@ -318,6 +344,10 @@ function initMapControls() {
   MAP.frame = frameAt(Date.now()); ts.value = MAP.frame;
   ts.addEventListener("input", () => { MAP.frame = +ts.value; drawMap(); });
   document.getElementById("play").addEventListener("click", togglePlay);
+  document.getElementById("nowbtn").addEventListener("click", () => {      // snap the time slider back to the current hour
+    if (MAP.playing) togglePlay();                                          // stop the animation if it's running
+    MAP.frame = frameAt(Date.now()); ts.value = MAP.frame; drawMap();
+  });
   const ds = document.getElementById("depthslider");
   ds.max = DEPTH_CHOICES.length - 1; ds.value = DEPTH_CHOICES.indexOf(APP.ui.depth);
   ds.addEventListener("input", () => {

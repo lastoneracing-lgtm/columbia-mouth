@@ -35,13 +35,13 @@ from pipeline.core.http import FetchError, is_offline
 from pipeline.core.previous import fetch_previous
 # Shared helpers from the surface source: same model run finder, same remote reader, same
 # 300 m display grid. Reusing them (instead of copying) keeps both maps on the identical grid.
-from pipeline.sources.currents_sscofs import (BOX, DLAT, DLON, CELL_M, FORECAST_HOURS,
+from pipeline.sources.currents_sscofs import (apply_groups, coarse_groups, BOX, DLAT, DLON, CELL_M, FORECAST_HOURS,
                                               _cell_index, _nearest, _open_remote, _read_range,
                                               _xy_m, find_latest_cycle)
 
 SOURCE_ID = "currents_depth_sscofs"
 NAME = "Currents & salinity below the surface – NOAA SSCOFS model"
-SCHEMA_VERSION = 2            # v2 (2026-12-21): added water temperature ("tf", °F)
+SCHEMA_VERSION = 3            # v3 (2026-12-29): bigger box + 3x3 merged squares offshore (cells.size); v2 added temperature
 MAX_AGE_MINUTES = 15 * 60     # same as the surface source: runs arrive every 6 h, ~3 h late
 ARCHIVE_DAILY = False         # NOAA keeps every run on AWS; re-readable any time (see SOURCES.md)
 ARCHIVE_INTRADAY = False
@@ -222,10 +222,14 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
     total_e = raw["h_e"][None, :] + raw["zeta_e"]                  # water column at cells (hours, cells)
     total_n = raw["h"][None, :] + raw["zeta"]                      # at nodes
 
+    # Ocean / edge squares merge 3x3 exactly like the surface file (shared helper), so both files list
+    # the same squares and the app can match them by grid position.
+    out_flat, size, member, group = coarse_groups(water, nx)
+
     def sq(values, cells=True):
-        """Average point values into the water squares → (hours, n_water)."""
+        """Average point values into the output squares → (hours, n_out)."""
         pi, ci = (epi, eci) if cells else (npi, nci)
-        return _cell_nanmean(pi, ci, values, n_cells)[..., water]
+        return apply_groups(_cell_nanmean(pi, ci, values, n_cells)[..., water], member, group, len(out_flat))
 
     col_m = sq(total_e)                                            # water column per square per hour
     max_col_ft = np.nanmax(col_m, axis=0) * FT_PER_M               # deepest it gets during the run
@@ -273,14 +277,15 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
                         "tf": deg_f(tc[k])}
                        for (u, v, s, tc) in level_data],
         })
-    wy, wx = np.divmod(water, nx)
+    wy, wx = np.divmod(out_flat, nx)
     data = {
         "model": "NOAA SSCOFS (FVCOM), 10 sigma layers",
         "cycle": utc_iso(cycle),
         "grid": {"west": BOX["west"], "south": BOX["south"], "dlon": round(float(DLON), 7),
                  "dlat": round(float(DLAT), 7), "nx": nx, "ny": ny, "cell_m": CELL_M},
         "cells": {"ix": wx.tolist(), "iy": wy.tolist(),
-                  "max_depth_ft": [None if np.isnan(x) else int(round(x)) for x in max_col_ft]},
+                  "max_depth_ft": [None if np.isnan(x) else int(round(x)) for x in max_col_ft],
+                  "size": size.tolist()},              # 1 = one 300 m square; 3 = 3x3 block centred here
         "levels": levels,                       # [{"ft": 5, "cells": [indexes into cells]}, ...]
         "units": {"u": "0.1 kt east", "v": "0.1 kt north", "s": "PSU (0 fresh … ~33 ocean)", "tf": "°F (whole degrees)"},
         "frames": frames,

@@ -7,7 +7,7 @@
    "properties": {
     "name": "Buoy 10",
     "kind": "spot",
-    "note": "Red #10 buoy; western edge of the fishery (N\u2013S line through it). Coho from low slack through the first half of the flood.",
+    "note": "Red #10 buoy; western edge of the fishery (N–S line through it). Coho from low slack through the first half of the flood.",
     "source": "yakimabait.com Buoy 10 report; outerescape.com"
    },
    "geometry": {
@@ -23,7 +23,7 @@
    "properties": {
     "name": "Buoy 10 line",
     "kind": "boundary",
-    "note": "Western boundary of the Buoy 10 fishery: a north\u2013south line through Buoy 10.",
+    "note": "Western boundary of the Buoy 10 fishery: a north–south line through Buoy 10.",
     "source": "yakimabait.com"
    },
    "geometry": {
@@ -45,7 +45,7 @@
    "properties": {
     "name": "Green Line",
     "kind": "line",
-    "note": "Row of green cans along the north edge of the main ship channel; troll upstream along it on the flood, 20\u201340 ft, gear near bottom. Passes off Hammond. Traced along the north edge of the 30-ft ship channel (BlueTopo depth).",
+    "note": "Row of green cans along the north edge of the main ship channel; troll upstream along it on the flood, 20–40 ft, gear near bottom. Passes off Hammond. Traced along the north edge of the 30-ft ship channel (BlueTopo depth).",
     "source": "nwsportsmanmag.com; hatcherytrackpnw.com; silentpursuitlures.com"
    },
    "geometry": {
@@ -151,7 +151,7 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Markers 14\u201320",
+    "name": "Markers 14–20",
     "kind": "spot",
     "note": "Mid-flood: run upstream with the current from marker 14 to 20, then choose the Green Line toward Hammond or stay left of Desdemona past the Checkerboard to the Church Hole.",
     "source": "nbcsports.com Buoy 10 primer"
@@ -201,7 +201,7 @@
    "properties": {
     "name": "Desdemona Sands",
     "kind": "area",
-    "note": "Huge mid-river sand flat, above and below the bridge; dries at minus tides. Troll the edges in 20\u201330 ft near bottom; mid\u2013late flood and high slack into the first half of the ebb. Outline = shallower than ~4 ft at MLLW, traced from BlueTopo depth.",
+    "note": "Huge mid-river sand flat, above and below the bridge; dries at minus tides. Troll the edges in 20–30 ft near bottom; mid–late flood and high slack into the first half of the ebb. Outline = shallower than ~4 ft at MLLW, traced from BlueTopo depth.",
     "source": "theoutdoorline.com; yakimabait.com; salmontroutsteelheader.com"
    },
    "geometry": {
@@ -297,7 +297,7 @@
    "properties": {
     "name": "Church Hole",
     "kind": "spot",
-    "note": "Deep slot off Fort Columbia, below the white church on the Washington shore, between Chinook and the bridge. Chinook water; 20\u201345 ft on the ebb toward Chinook Point.",
+    "note": "Deep slot off Fort Columbia, below the white church on the Washington shore, between Chinook and the bridge. Chinook water; 20–45 ft on the ebb toward Chinook Point.",
     "source": "bestfishinginamerica.com (Buzz Ramsey); theoutdoorline.com; outerescape.com; clamdigging.info"
    },
    "geometry": {
@@ -427,25 +427,21 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Astoria\u2013Megler Bridge",
+    "name": "Astoria–Megler Bridge",
     "kind": "line",
-    "note": "Fish gather near it later in the tide and season; the high span is near the Oregon end.",
+    "note": "Fish gather near it later in the tide and season; the high span is near the Oregon end. Drawn on the map permanently (bridge.js); this line is kept for reference.",
     "source": "outerescape.com"
    },
    "geometry": {
     "type": "LineString",
     "coordinates": [
      [
-      -123.856,
-      46.191
+      -123.8555,
+      46.1898
      ],
      [
-      -123.861,
-      46.215
-     ],
-     [
-      -123.868,
-      46.25
+      -123.8715,
+      46.2445
      ]
     ]
    }
@@ -453,7 +449,7 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "High span \u2192 Tongue Point",
+    "name": "High span → Tongue Point",
     "kind": "line",
     "note": "Fish follow an imaginary line from the bridge's high span to Tongue Point and the Oregon-side shallows.",
     "source": "outerescape.com"

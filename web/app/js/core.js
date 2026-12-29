@@ -5,11 +5,12 @@
    logs.js, main.js. Everything shares the global `APP` object defined here. */
 
 const APP = {
-  version: "app-1.0",                  // saved with every log entry so later analysis knows which app made it
+  version: "app-1.1",                  // saved with every log entry so later analysis knows which app made it
   D: {},                               // loaded data, by source id (D.currents_sscofs etc.); `.data` part only
   env: {},                             // full envelopes (status, generated_at) for age labels
   depthData: null,                     // currents_depth_sscofs (big, loaded only when needed)
-  depthGrid: null,                     // charted depth grid from ../depth/depth.png (loaded on demand)
+  depthGrid: null,                     // charted depth grid from ../depth/depth.png (50 m, fishing area)
+  outerGrid: null,                     // wide base-map grid from ../depth/depth_outer.png (100 m, ocean/coast/land)
   ui: null,                            // settings remembered on the phone (see loadUI)
 };
 
@@ -93,24 +94,30 @@ function ensureDepthData() {
   return depthLoading;
 }
 
-/* Charted depth grid (NOAA BlueTopo, MLLW) from ../depth/depth.png + depth.json, decoded once. */
+/* Charted depth grids (NOAA BlueTopo, MLLW), decoded once:
+   depth.png (50 m, Buoy 10 → Tongue Point) and depth_outer.png (100 m, the whole phone-shaped base map). */
+async function loadGridPng(name) {
+  const meta = await (await fetch(`../depth/${name}.json`)).json();
+  const img = new Image();
+  img.src = `../depth/${name}.png`;
+  await img.decode();
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+  const px = ctx.getImageData(0, 0, img.width, img.height).data;
+  const g = meta.grid, ft = new Float32Array(g.nx * g.ny);
+  for (let i = 0; i < ft.length; i++)                                      // R*256+G = (depth_m + 20) * 100
+    ft[i] = px[i * 4 + 3] === 0 ? NaN : ((px[i * 4] * 256 + px[i * 4 + 1]) / 100 - 20) * FT_PER_M;
+  return { grid: g, ft };
+}
 let depthGridLoading = null;
 function ensureDepthGrid() {
-  if (APP.depthGrid) return Promise.resolve(APP.depthGrid);
+  if (APP.depthGrid && APP.outerGrid) return Promise.resolve(APP.depthGrid);
   if (!depthGridLoading) depthGridLoading = (async () => {
-    const meta = await (await fetch("../depth/depth.json")).json();
-    const img = new Image();
-    img.src = "../depth/depth.png";
-    await img.decode();
-    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
-    const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
-    const px = ctx.getImageData(0, 0, img.width, img.height).data;
-    const g = meta.grid, ft = new Float32Array(g.nx * g.ny);
-    for (let i = 0; i < ft.length; i++)                                    // R*256+G = (depth_m + 20) * 100
-      ft[i] = px[i * 4 + 3] === 0 ? NaN : ((px[i * 4] * 256 + px[i * 4 + 1]) / 100 - 20) * FT_PER_M;
-    APP.depthGrid = { grid: g, ft };
+    const [inner, outer] = await Promise.all([loadGridPng("depth"), loadGridPng("depth_outer")]);
+    APP.outerGrid = outer;                                                  // set first: render.js checks depthGrid
+    APP.depthGrid = inner;
     return APP.depthGrid;
-  })().catch(() => null);
+  })().catch(() => { depthGridLoading = null; return null; });
   return depthGridLoading;
 }
 
@@ -152,7 +159,12 @@ function tideEvents(id, from, to) {
 function prepCurrents() {
   const d = APP.D.currents_sscofs;
   if (!d) return;
-  d.lookup = new Map(d.cells.ix.map((ix, k) => [d.cells.iy[k] * d.grid.nx + ix, k]));   // grid square → cell index
+  d.lookup = new Map();                                                     // grid square → cell index
+  d.cells.ix.forEach((ix, k) => {
+    // schema v2: offshore cells with size 3 are 3x3 merged blocks stored at their center; all 9 squares point at them
+    const h = ((d.cells.size?.[k] || 1) - 1) / 2, iy = d.cells.iy[k];
+    for (let dy = -h; dy <= h; dy++) for (let dx = -h; dx <= h; dx++) d.lookup.set((iy + dy) * d.grid.nx + ix + dx, k);
+  });
   d.sea = d.cells.seaward_deg.map(deg => [Math.sin(deg * Math.PI / 180), Math.cos(deg * Math.PI / 180)]);
   d.times = d.frames.map(f => Date.parse(f.t));
 }
@@ -223,12 +235,14 @@ function nextTurn(k, ms) {
 }
 /* Charted depth (ft at MLLW) at a lat/lon from the BlueTopo grid, or null. */
 function chartDepthAt(lat, lon) {
-  const G = APP.depthGrid;
-  if (!G) return null;
-  const g = G.grid, c = Math.floor((lon - g.west) / g.dlon), r = Math.floor((g.north - lat) / g.dlat);
-  if (c < 0 || r < 0 || c >= g.nx || r >= g.ny) return null;
-  const v = G.ft[r * g.nx + c];
-  return Number.isNaN(v) ? null : v;
+  for (const G of [APP.depthGrid, APP.outerGrid]) {                         // detailed 50 m grid first, then the wide one
+    if (!G) continue;
+    const g = G.grid, c = Math.floor((lon - g.west) / g.dlon), r = Math.floor((g.north - lat) / g.dlat);
+    if (c < 0 || r < 0 || c >= g.nx || r >= g.ny) continue;
+    const v = G.ft[r * g.nx + c];
+    return Number.isNaN(v) ? null : v;
+  }
+  return null;
 }
 
 // ---------- sun ----------
@@ -253,7 +267,11 @@ const MOON = { "New moon": "🌑", "Waxing crescent": "🌒", "First quarter": "
   "Full moon": "🌕", "Waning gibbous": "🌖", "Last quarter": "🌗", "Waning crescent": "🌘" };
 
 // ---------- bottom sheet (menus, details) ----------
+/* Make sure the back-button "guard" history entry exists (see initBackButton in main.js), so back closes
+   what's open instead of leaving the app, even right after a "press again to exit". */
+function ensureBackGuard() { if (!history.state?.guard) history.pushState({ guard: true }, ""); }
 function sheet(html, opts = {}) {
+  ensureBackGuard();
   let el = document.getElementById("sheet");
   if (!el) {
     el = document.createElement("div"); el.id = "sheet";

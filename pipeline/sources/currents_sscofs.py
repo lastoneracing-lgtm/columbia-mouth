@@ -33,7 +33,7 @@ from pipeline.core.previous import fetch_previous
 
 SOURCE_ID = "currents_sscofs"
 NAME = "Currents & water level – NOAA SSCOFS model"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2                # v2 (2026-12-29): bigger box + 3x3 "coarse" squares offshore (cells.size)
 MAX_AGE_MINUTES = 15 * 60     # newest usable run older than this → warning (normal: ≤ ~9 h)
 # NOT archived by us: ~370 KB per run × 4/day would bloat the repo, and NOAA already keeps
 # every run on AWS (back to 2024), so any past run can be re-read with this same code.
@@ -45,12 +45,21 @@ PREFIX = "sscofs/netcdf"
 CYCLES = (21, 15, 9, 3)                      # newest first, UTC hours
 FORECAST_HOURS = list(range(0, 37))          # f000..f036 → now through ~30+ h ahead
 
-# Area: Buoy 10 / outside the jetties east to Tongue Point (lon W→E, lat S→N).
-BOX = {"west": -124.12, "east": -123.72, "south": 46.15, "north": 46.32}
 CELL_M = 300                                 # display grid spacing in meters
 LAT0 = 46.23                                 # reference latitude for meters↔degrees
 DLAT = CELL_M / 111_320.0                    # degrees latitude per cell
 DLON = CELL_M / (111_320.0 * np.cos(np.radians(LAT0)))   # degrees longitude per cell
+
+# Area (lon W→E, lat S→N). v1 covered Buoy 10 → Tongue Point: west −124.12, south 46.15, 103 x 64 squares.
+# v2 (2026-12-29) adds whole squares around it so every old square keeps its exact position:
+#   27 squares (~8 km / 5 mi) seaward, 31 (~9 km) upriver past Tongue Point, 18 (~5 km) south, 18 north.
+OLD_IX0, OLD_IY0, OLD_NX, OLD_NY = 27, 18, 103, 64      # where the v1 box sits inside the v2 grid
+NX, NY = OLD_IX0 + OLD_NX + 31, OLD_IY0 + OLD_NY + 18   # 161 x 100 squares
+_WEST, _SOUTH = -124.12 - OLD_IX0 * DLON, 46.15 - OLD_IY0 * DLAT
+# east/north sit half a square inside the last edge so ceil((east-west)/DLON) is exactly NX despite rounding
+BOX = {"west": round(_WEST, 7), "south": round(_SOUTH, 7),
+       "east": _WEST + (NX - 0.5) * DLON, "north": _SOUTH + (NY - 0.5) * DLAT}
+COARSE = 3     # outside the fishing area, squares are merged 3x3 (900 m): ocean currents vary slowly, saves ~40% data
 MS_TO_CMS = 100.0
 
 
@@ -179,6 +188,49 @@ def _cell_mean(cell: np.ndarray, values: np.ndarray, n_cells: int) -> np.ndarray
     return out.reshape(values.shape[:-1] + (n_cells,))
 
 
+def _is_fine(ix: np.ndarray, iy: np.ndarray) -> np.ndarray:
+    """True for squares kept at full 300 m detail: the old Buoy 10 → Tongue Point box, plus everything
+    upriver of it (the river is narrow there, so little data). Ocean and the north/south edges get merged."""
+    old_rows = (iy >= OLD_IY0) & (iy < OLD_IY0 + OLD_NY)
+    return (ix >= OLD_IX0) & (old_rows | (ix >= OLD_IX0 + OLD_NX))
+
+
+def coarse_groups(water: np.ndarray, nx: int):
+    """Plan how water squares merge into 3x3 blocks outside the fine area.
+
+    water: sorted flat indices of water squares. Blocks are aligned to multiples of 3 from the grid
+    corner; a block with ANY fine square stays fully fine (so the edge between the two areas is clean).
+    Returns (out_flat, size, member, group):
+      out_flat: flat index of each output square (a merged block is stored at its CENTER square)
+      size:     1 (normal) or 3 (merged block) per output square
+      member, group: for each water square, its position in `water` and which output square it feeds
+    Shared with currents_depth_sscofs so both files have identical squares."""
+    iy, ix = np.divmod(water, nx)
+    bx, by = ix // COARSE, iy // COARSE
+    bkey = by * 100_000 + bx                                   # one number per 3x3 block
+    fine_blocks = set(bkey[_is_fine(ix, iy)].tolist())
+    fine = np.array([k in fine_blocks for k in bkey.tolist()], bool)
+    centre = (by * COARSE + 1) * nx + bx * COARSE + 1           # center square of each block
+    key = np.where(fine, water, -1 - centre)                    # fine: itself; merged: negative block id
+    uniq, group = np.unique(key, return_inverse=True)
+    out_flat = np.where(uniq >= 0, uniq, -1 - uniq)
+    size = np.where(uniq >= 0, 1, COARSE)
+    order = np.argsort(out_flat, kind="stable")                 # keep output sorted by grid position
+    rank = np.empty_like(order); rank[order] = np.arange(len(order))
+    return out_flat[order], size[order], np.arange(len(water)), rank[group]
+
+
+def apply_groups(values: np.ndarray, member: np.ndarray, group: np.ndarray, n_out: int) -> np.ndarray:
+    """Average values[..., member] into the output squares (NaN-aware). values: (..., n_water)."""
+    flat = values.reshape(-1, values.shape[-1])[:, member]
+    ok = ~np.isnan(flat)
+    sums = np.array([np.bincount(group, weights=np.where(o, r, 0.0), minlength=n_out) for r, o in zip(flat, ok)])
+    cnts = np.array([np.bincount(group, weights=o.astype(float), minlength=n_out) for o in ok])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = sums / cnts
+    return out.reshape(values.shape[:-1] + (n_out,))
+
+
 def _xy_m(lons: np.ndarray, lats: np.ndarray) -> np.ndarray:
     """Lon/lat → local x/y in meters (flat-earth approximation, fine over 30 km)."""
     return np.column_stack(((lons - BOX["west"]) * 111_320.0 * np.cos(np.radians(LAT0)),
@@ -190,12 +242,13 @@ def _nearest(src_xy: np.ndarray, dst_xy: np.ndarray, exclude_self: bool = False)
     no extra libraries). exclude_self: ignore zero distances (src == dst case)."""
     idx = np.empty(len(dst_xy), dtype=int)
     dist = np.empty(len(dst_xy))
-    for s in range(0, len(dst_xy), 1000):                      # 1000 rows at a time keeps memory small
-        d2 = ((dst_xy[s:s + 1000, None, :] - src_xy[None, :, :]) ** 2).sum(-1)
+    C = 250                                                    # rows at a time: keeps memory ~100 MB with the bigger box
+    for s in range(0, len(dst_xy), C):
+        d2 = ((dst_xy[s:s + C, None, :] - src_xy[None, :, :]) ** 2).sum(-1)
         if exclude_self:
             d2[d2 == 0] = np.inf
-        idx[s:s + 1000] = d2.argmin(1)
-        dist[s:s + 1000] = np.sqrt(d2[np.arange(len(d2)), idx[s:s + 1000]])
+        idx[s:s + C] = d2.argmin(1)
+        dist[s:s + C] = np.sqrt(d2[np.arange(len(d2)), idx[s:s + C]])
     return idx, dist
 
 
@@ -248,6 +301,10 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
     if len(water) < 100:
         raise FetchError(f"SSCOFS: only {len(water)} water cells after regridding")
     u, v, zeta, depth = u[:, water], v[:, water], zeta[:, water], depth[water]
+    # Merge ocean / edge squares 3x3 (see coarse_groups). `water` becomes the output squares' flat indices.
+    water, size, member, group = coarse_groups(water, nx)
+    u, v, zeta = (apply_groups(a, member, group, len(water)) for a in (u, v, zeta))
+    depth = apply_groups(depth[None, :], member, group, len(water))[0]
 
     # Along-channel axis per cell: the direction the tide mostly flows along (principal
     # axis of the hourly u/v scatter), pointed SEAWARD so positive = ebb, negative = flood.
@@ -280,7 +337,8 @@ def parse(raw: dict, now: datetime) -> tuple[dict, str]:
                  "dlat": round(float(DLAT), 7), "nx": nx, "ny": ny, "cell_m": CELL_M},
         "cells": {"ix": ix.tolist(), "iy": iy.tolist(),
                   "depth_m": [None if np.isnan(d) else round(float(d), 1) for d in depth],
-                  "seaward_deg": [int(round(a)) for a in axis_deg]},
+                  "seaward_deg": [int(round(a)) for a in axis_deg],
+                  "size": size.tolist()},              # 1 = one 300 m square; 3 = 3x3 block centred here
         "units": {"u": "cm/s east", "v": "cm/s north", "z": "cm, model datum"},
         "frames": frames,
     }

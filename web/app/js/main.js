@@ -6,6 +6,7 @@ function applyTheme() {
 }
 
 function showTab(name) {
+  if (name !== "map") ensureBackGuard();                                   // back from this tab returns to the map
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   if (name === "map") drawMap();
@@ -89,11 +90,35 @@ async function refresh() {
   syncLogs();
 }
 
+/* Android back button (2026-12-29): first close whatever is open (a menu/sheet, the spot readout, another tab),
+   and only leave the app after two presses in a row on the bare map.
+   How: the app keeps one extra "guard" entry in the browser history. Pressing back pops it (a popstate event);
+   we do our step and put the guard back. To exit we simply DON'T put it back, so the next press leaves the app. */
+let backArmed = 0;                                                          // time of the last "press again to exit" press
+function initBackButton() {
+  history.pushState({ guard: true }, "");
+  window.addEventListener("popstate", () => {
+    const sheetOpen = document.getElementById("sheet")?.classList.contains("open");
+    const onMap = !document.getElementById("view-map").hidden;
+    if (sheetOpen) closeSheet();                                            // 1) close the open menu / card
+    else if (!onMap) showTab("map");                                        // 2) other tab → back to the map
+    else if (MAP.tapInfo) { MAP.tapInfo = null; showSpotInfo(); drawMap(); } // 3) close the spot readout
+    else if (Date.now() - backArmed > 2500) {                               // 4) first press on the bare map: warn
+      backArmed = Date.now();
+      toast("Press back again to exit", 2500);
+      setTimeout(() => { if (Date.now() - backArmed >= 2500 && !history.state?.guard) history.pushState({ guard: true }, ""); }, 2600);
+      return;                                                               // no guard now: a 2nd press within 2.5 s exits
+    }
+    else return;                                                            // (2nd press: let the app close)
+    history.pushState({ guard: true }, "");                                 // put the guard back for next time
+  });
+}
+
 async function start() {
   loadUI(); applyTheme(); loadLogs();
   document.getElementById("menu").onclick = openMenu;
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-  initFishButton(); renderRegs();
+  initFishButton(); renderRegs(); initBackButton();
   await loadAll();
   if (!APP.D.currents_sscofs) { document.getElementById("pill").innerHTML = "<b>Couldn't load data</b><br>check your signal and reopen"; return; }
   await initMap();

@@ -65,3 +65,30 @@ def test_reused_run_returns_previous(raw):
     prev = {"cycle": "x", "frames": []}
     data, _ = src.parse({"cycle": raw["cycle"], "reused": prev}, raw["cycle"])
     assert data is prev
+
+
+def test_coarse_groups_merge_ocean_3x3():
+    # Synthetic: every square of the v2 grid is water. Ocean squares (west of the old box) must merge into
+    # 3x3 blocks stored at their center; the old fishing box must stay at full 300 m detail.
+    nx, ny = src.NX, src.NY
+    water = np.arange(nx * ny)
+    out, size, member, group = src.coarse_groups(water, nx)
+    iy, ix = np.divmod(out, nx)
+    assert set(size.tolist()) == {1, 3}
+    assert np.all(ix[size == 3] % 3 == 1) and np.all(iy[size == 3] % 3 == 1)        # block centers
+    assert len(out) == len(np.unique(out)) and np.all(np.diff(out) > 0)               # sorted, no duplicates
+    fine = size == 1
+    old = (ix >= src.OLD_IX0) & (ix < src.OLD_IX0 + src.OLD_NX) & (iy >= src.OLD_IY0) & (iy < src.OLD_IY0 + src.OLD_NY)
+    assert np.all(fine[old])                                                           # fishing area untouched
+    assert np.bincount(group, minlength=len(out))[size == 3].max() == 9                # 9 squares per full block
+    # averaging works and ignores NaN
+    vals = np.ones((2, len(water))); vals[0, 0] = np.nan
+    avg = src.apply_groups(vals, member, group, len(out))
+    assert np.allclose(avg, 1.0)
+
+
+def test_box_keeps_old_squares_in_place():
+    # Old v1 square (0,0) sat at -124.12, 46.15. It must still start exactly there in the v2 grid.
+    assert abs(src.BOX["west"] + src.OLD_IX0 * src.DLON - (-124.12)) < 1e-6
+    assert abs(src.BOX["south"] + src.OLD_IY0 * src.DLAT - 46.15) < 1e-6
+    assert int(np.ceil((src.BOX["east"] - src.BOX["west"]) / src.DLON)) == src.NX

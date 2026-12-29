@@ -29,7 +29,10 @@ a run fails. Forward it to Claude or paste it in.
   stays as the "workbench" for checking every data source.)
 - **Map:** drag to pan, pinch to zoom, ◎ jumps to you. Right slider = depth (Surface → Bottom). Bottom slider = time
   (▶ plays it). ◫ = map type (Current / Salinity / Water temp / Depth) and on/off for arrows, turning line, landmarks.
-  Tap the water for the numbers at that spot.
+  Tap the water for the numbers at that spot. The map stops at its edges (Seaside to Willapa Bay, ~5–6 mi of ocean).
+  Once you move the time slider, a **Now** button appears in the time bar: tap it to jump back to the current hour.
+- **Back button:** closes whatever is open first (menu, card, other tab). On the plain map it says "Press back
+  again to exit"; a second press within ~2 seconds closes the app.
 - **⚡ Fish on:** tap once = logs a fish right where you are, with all conditions (UNDO for 10 s).
   Press and hold = Fish on near me / The bite is on / Add waypoint. Tap a pin (or the Logs tab) to add details,
   fix the time (−15 / −30 min) or move the pin.
