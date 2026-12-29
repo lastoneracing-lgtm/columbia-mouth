@@ -1,6 +1,6 @@
 /* Service worker for the new app (/app/): network-first, falling back to the last cached copy when offline,
    so the app still opens on the river with no signal (showing the last data it loaded). */
-const CACHE = "cm2-v3";                      // v2 (2026-12-29): bigger map + bridge
+const CACHE = "cm2-v4";                      // v2 (2026-12-29): bigger map + bridge
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {

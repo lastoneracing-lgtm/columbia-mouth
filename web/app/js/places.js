@@ -47,6 +47,12 @@ function drawPlaces(ctx, T) {
     }
     return true;
   };
+  // the on-screen buttons and bars count as "taken", so a town name never hides under them
+  const cr = MAP.canvas.getBoundingClientRect();
+  for (const el of document.querySelectorAll("#view-map .top, #view-map .depth, #fish, #locate, #legend, #view-map .time")) {
+    const r = el.getBoundingClientRect(); if (!r.width) continue;
+    placed.push([r.left - cr.left - 2, r.top - cr.top - 2, r.right - cr.left + 2, r.bottom - cr.top + 2]);
+  }
   const free = b => placed.every(p => b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]);
   // candidate shifts: none first, then rings of 8 directions at growing distance
   const shifts = [[0, 0]];

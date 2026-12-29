@@ -36,10 +36,10 @@ a run fails. Forward it to Claude or paste it in.
   update, remove the app from the home screen and add it again.
 - **Back button:** closes whatever is open first (menu, card, other tab). On the plain map it says "Press back
   again to exit"; a second press within ~2 seconds closes the app.
-- **⚡ Fish on:** tap once = logs a fish right where you are, with all conditions (UNDO for 10 s).
+- **FISH ON button:** tap once = logs a fish right where you are, with all conditions (UNDO for 10 s).
   Press and hold = Fish on near me / The bite is on / Add waypoint. Tap a pin (or the Logs tab) to add details,
   fix the time (−15 / −30 min) or move the pin.
-- **Testing from home:** ☰ → **🎯 Pick spot with crosshair**. Drag the map so the crosshair sits on a spot, then tap ⚡
+- **Testing from home:** ☰ → **🎯 Pick spot with crosshair**. Drag the map so the crosshair sits on a spot, then tap FISH ON
   (or hold it). The entry is saved there, marked TEST. Turn it off in the same menu before you go fishing.
 - **☰ menu:** On the water / Plan a trip, fishing type, Dark / Light, Settings (Google Sheet: same URL and key as
   before; filled in automatically if you set them in the old app on this phone).

@@ -273,4 +273,8 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **App icon:** Chris picked concept "D": round badge of the real river-mouth coastline, water coloured with the
   salinity palette (green ocean → purple river), thin gradient ring, #101e2c background (also the opening-screen colour).
   Separate maskable icons so Android's circle crop doesn't cut the ring. The workbench keeps its old icon.
-- **Pending (Chris: "don't change it yet"):** replace the ⚡ Fish on button with the stacked "FISH / ON" text badge (concept 4).
+- ⚡ Fish on button replaced by the stacked "FISH / ON" text badge (concept 4), same tap / hold behaviour (done 12-29).
+- Town names also avoid the on-screen buttons and bars.
+- **Bug fix:** map went blank after visiting another tab: a redraw while the map tab was hidden (GPS fix, 5-min refresh)
+  ran with a 0-size canvas and set the map center to NaN. drawNow now skips drawing when hidden; clampView resets a
+  bad center to the opening view as a safety net.

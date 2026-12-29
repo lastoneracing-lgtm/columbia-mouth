@@ -68,6 +68,10 @@ const MAX_ZOOM = 8;
    edge that the screen never shows past it. Called before every draw, so pan, pinch, wheel, "locate",
    and phone rotation are all covered. */
 function clampView() {
+  if (!MAP.W || !MAP.H) return;                                             // hidden: nothing to fit to
+  if (!Number.isFinite(MAP.cLat) || !Number.isFinite(MAP.cLon) || !Number.isFinite(MAP.zoom)) {   // safety net
+    MAP.cLat = 46.228; MAP.cLon = -123.925; MAP.zoom = 0.55;                // back to the opening view
+  }
   MAP.zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, MAP.zoom));
   const cs = cellSize(), halfLon = MAP.W / 2 / cs * DLON0, halfLat = MAP.H / 2 / cs * DLAT0;
   MAP.cLon = Math.max(MAP_BOX.west + halfLon, Math.min(MAP_BOX.east - halfLon, MAP.cLon));
@@ -82,6 +86,9 @@ function drawNow() {
   const d = APP.D.currents_sscofs, cv = MAP.canvas;
   if (!d || !cv) return;
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  // Map tab hidden (Conditions / Regs / Logs open): the canvas has no size. Don't draw. Drawing at size 0 used
+  // to turn the map center into "not a number" and the map stayed blank after coming back (bug fixed 2026-12-29).
+  if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   MAP.W = W; MAP.H = H;
   clampView();                                                              // never show past the map's edges

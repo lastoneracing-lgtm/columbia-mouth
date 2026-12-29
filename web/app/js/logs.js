@@ -262,7 +262,7 @@ function renderLogs() {
   const cfg = sheetCfg(), unsent = APP.logs.filter(e => !e.sent || e.dirty).length;
   el.innerHTML = `<div class="small mut" style="margin:0 2px 8px">${cfg ? (unsent ? `${unsent} waiting to send to your sheet` : "All saved to your Google Sheet ✓") : "⚠️ Sheet not connected: ☰ menu → Settings"}</div>` +
     (list.length ? list.map(e => `<button class="logrow" data-id="${e.id}"><span><b>${esc(title(e))}</b>${e.needs_details ? `<span class="badge">needs details</span>` : ""}<br><span class="small mut">${esc(summary(e) || e.notes || "")}</span></span><span class="small mut">${fmtWd(e.event_ms)} ${fmtT(e.event_ms)}</span></button>`).join("")
-      : `<p class="mut">No entries yet. Tap ⚡ on the map when a fish is on.</p>`);
+      : `<p class="mut">No entries yet. Tap FISH ON on the map when a fish is on.</p>`);
   el.querySelectorAll(".logrow").forEach(r => r.onclick = () => openEntry(APP.logs.find(x => x.id === r.dataset.id)));
 }
 
