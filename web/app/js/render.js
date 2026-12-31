@@ -353,7 +353,7 @@ function drawHiRes(ctx, T, waiting) {
 
   // flow arrows on a grid fixed to the MAP (not the screen), so they slide along when you drag.
   // Spacing is ~22 px, in steps of √2 so zooming only re-spaces them at a few thresholds.
-  if (ui.arrows && !waiting) {
+  if (flowMode() === "arrows" && !waiting) {
     const F = modelField(), cs = cellSize();                                  // px per 300 m square
     const step = Math.pow(2, Math.round(Math.log2(22 / cs) * 2) / 2);          // arrow spacing in 300 m squares
     const sLon = step * DLON0, sLat = step * DLAT0;

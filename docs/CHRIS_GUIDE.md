@@ -31,6 +31,8 @@ a run fails. Forward it to Claude or paste it in.
   (▶ plays it). ◫ = map type (Current / Salinity / Water temp / Depth) and on/off for arrows, turning line, landmarks.
   Tap the water for the numbers at that spot. The map stops at its edges (Seaside to Willapa Bay, ~5–6 mi of ocean).
   Once you move the time slider, a **Now** button appears in the time bar: tap it to jump back to the current hour.
+- **Flow display:** map-type button (top right) → **Flow: Arrows / Moving lines / Off**. Moving lines drift with
+  the current so you can see which way it's going; they pause while you drag. The app remembers your choice.
 - **Names on the map:** town names always show and stay on land (they shift a little inland if needed so they
   never cover the water). Bay names sit on the water. If the home-screen icon still shows the old salmon after the
   update, remove the app from the home screen and add it again.

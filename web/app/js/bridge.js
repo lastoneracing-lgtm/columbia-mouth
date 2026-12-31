@@ -47,10 +47,12 @@ function drawBridge(ctx, T) {
     return 10;
   };
   const dark = T.dark;
-  const C = { deck: dark ? "#b9cbd6" : "#56666c", truss: dark ? "rgba(220,234,242,.9)" : "rgba(55,70,75,.9)",
-    pier: dark ? "rgba(185,203,214,.55)" : "rgba(70,85,90,.5)", fill: dark ? "rgba(200,220,232,.16)" : "rgba(60,75,80,.14)", shadow: dark ? "rgba(0,0,0,.45)" : "rgba(40,60,60,.22)" };
+  // "Deep antique green" (Chris's pick B, 2026-12-31): the patina colour of old painted steel
+  const C = dark
+    ? { deck: "#7fa585", deckFill: "rgba(74,110,82,.7)", truss: "#86ad8c", pier: "rgba(110,145,115,.6)", fill: "rgba(80,120,88,.22)", shadow: "rgba(0,0,0,.45)" }
+    : { deck: "#3f6b4a", deckFill: "rgba(88,128,96,.55)", truss: "#3f6b4a", pier: "rgba(63,107,74,.5)", fill: "rgba(63,107,74,.16)", shadow: "rgba(40,60,60,.22)" };
   const pxPerRef = Math.hypot(bx - ax, by - ay) / BRIDGE.REF;                 // screen px per reference meter
-  const deckW = Math.max(2.5, 8.5 * ppm);
+  const deckW = Math.max(2.5, 8.5 * ppm);                                   // shadow width
   ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
 
   // 1) shadow on the water, a little down-right of the footprint
@@ -77,10 +79,14 @@ function drawBridge(ctx, T) {
   }
   ctx.stroke();
 
-  // 4) the deck (road) as one line following the height profile, with a dark edge so it reads over red/blue water
-  const deckPath = () => { ctx.beginPath(); for (let m = 0; m <= BRIDGE.REF; m += 20) { const [x, y] = up(m, deckH(m)); m ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
-  deckPath(); ctx.strokeStyle = dark ? "rgba(4,12,20,.8)" : "rgba(255,255,255,.8)"; ctx.lineWidth = deckW + 2; ctx.stroke();
-  deckPath(); ctx.strokeStyle = C.deck; ctx.lineWidth = deckW; ctx.stroke();
+  // 4) the deck (road): a thin filled band with two crisp 1 px edges (the railings), following the height profile
+  const nx = -(by - ay) / ul, ny = (bx - ax) / ul, hw = Math.max(1.6, 5 * ppm);      // unit sideways vector, half-width px
+  const edge = side => { ctx.beginPath(); for (let m = 0; m <= BRIDGE.REF; m += 10) { const [x, y] = up(m, deckH(m)); const X = x + nx * hw * side, Y = y + ny * hw * side; m ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } };
+  ctx.beginPath();
+  for (let m = 0; m <= BRIDGE.REF; m += 10) { const [x, y] = up(m, deckH(m)); m ? ctx.lineTo(x + nx * hw, y + ny * hw) : ctx.moveTo(x + nx * hw, y + ny * hw); }
+  for (let m = BRIDGE.REF; m >= 0; m -= 10) { const [x, y] = up(m, deckH(m)); ctx.lineTo(x - nx * hw, y - ny * hw); }
+  ctx.closePath(); ctx.fillStyle = C.deckFill; ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = C.deck; edge(1); ctx.stroke(); edge(-1); ctx.stroke();
 
   // 5) truss frames above the deck: top chord + zig-zag diagonals (diagonals only when there's room)
   const truss = (s0, s1, top, panel) => {             // top(m) = truss height above deck at ref meter m
@@ -100,17 +106,17 @@ function drawBridge(ctx, T) {
     }
     ctx.stroke();
   };
-  ctx.strokeStyle = C.truss; ctx.lineWidth = 1.5;
+  ctx.strokeStyle = C.truss; ctx.lineWidth = 1;                             // thin, crisp truss lines
   // cantilever: tall over the two main piers, lower at the ends and in the middle of the main span
   const cs0 = 700, cs1 = 1452, p1 = cs0 + 188, p2 = cs1 - 188;
   truss(cs0, cs1, m => {
     const d = Math.min(Math.abs(m - p1), Math.abs(m - p2));
     return m > p1 && m < p2 ? 18 + 22 * Math.pow(d / ((p2 - p1) / 2) - 1, 2) : 40 - 26 * Math.min(1, d / 188);
-  }, 25);
+  }, 16);                                                                   // ~16 m panels: finer frame
   // seven Washington-side through trusses, each with a gently curved top
   for (let i = 0; i < 7; i++) {
     const s0 = 5402 + i * 107, s1 = s0 + 107;
-    truss(s0, s1, m => 9 + 6 * Math.sin(Math.PI * (m - s0) / 107), 18);
+    truss(s0, s1, m => 9 + 6 * Math.sin(Math.PI * (m - s0) / 107), 13);
   }
   ctx.restore();
 }

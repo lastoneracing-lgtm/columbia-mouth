@@ -180,6 +180,11 @@ error text, because error messages are published on the public status page. Test
     Cached per hour/depth/layer/theme. map.js falls back to 300 m squares until the grid loads.
   - `js/bridge.js`: the Astoria–Megler Bridge, always drawn: deck, piers, cantilever main truss and the seven
     Washington-side trusses, heights shifted sideways (~20° oblique look), exaggerated when zoomed out.
+  - `js/icons.js`: all line icons (24-unit SVG paths) + `icon(name,size,color)` and `wxIcon()` (weather phrase → icon).
+    Used for Conditions headers (teal), gauge rows, the hourly weather strip, map-type menu, log pins and the hold menu.
+  - `js/flow.js`: "Moving lines" flow display: ~550 particles advected through the blended current field on an overlay
+    canvas with fading trails; pauses ~180 ms after any redraw (drag/zoom), stops when the tab is hidden.
+    `APP.ui.flowMode` = arrows | lines | off (falls back to the old `ui.arrows` boolean).
   - `js/places.js`: town names (kept entirely on land: the dot + name slide inland up to ~56 px if they'd touch
     water, bigger towns placed first, no overlaps, never cut off at the screen edge) and bay names (on the water).
   - Icons: `icons/icon-*.png` (any) and `icons/icon-maskable-*.png` (Android crops these to a shape, so the badge sits

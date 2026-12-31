@@ -143,7 +143,7 @@ function drawNow() {
   }
 
   // 3) flow arrows ("comet ticks": tapered strokes pointing where the water goes, longer = faster)
-  if (ui.arrows && !waiting) {
+  if (flowMode() === "arrows" && !waiting) {
     const step = Math.max(1, Math.round(15 / cs));                         // keep ~15 px between arrows at any zoom
     ctx.fillStyle = T.arrow + ".85)";
     d.cells.ix.forEach((ix, k) => {
@@ -180,6 +180,7 @@ function drawNow() {
   updateMapLabels(waiting);
   document.getElementById("crosshair").hidden = !APP.ui.testPick;
   document.getElementById("testtag").hidden = !APP.ui.testPick;
+  flowAfterDraw();                                                          // moving streamlines layer (flow.js)
 }
 
 /* Charted depth + tide at the shown hour, painted from the 50 m BlueTopo grid (cached per tide/theme). */
@@ -236,17 +237,23 @@ function drawMarks(ctx, T) {
   ctx.textBaseline = "alphabetic";
 }
 
-const PIN_ICON = { fish_on: "🐟", fish_near: "🎣", bite_on: "🔥", waypoint: "📍" };
+/* Log pins, style "B" (Chris, 2026-12-31): a white line symbol (icons.js) in a small dark disc with a thin white
+   ring, centred on the spot, so it stays easy to see on the red/blue current colours. */
+const PIN_PATHS = {};                                                       // Path2D per type, made once
 function drawPins(ctx) {
-  ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   for (const e of (APP.logs || [])) {
     if (e.deleted || e.lat == null) continue;
     const [x, y] = toXY(e.lat, e.lon);
     if (x < -20 || x > MAP.W + 20 || y < -20 || y > MAP.H + 30) continue;
-    ctx.fillText(PIN_ICON[e.type] || "📍", x, y + 4);
-    if (e.needs_details) { ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(x + 9, y - 18, 4, 0, 7); ctx.fill(); }
+    const I = ICONS[e.type] || ICONS.waypoint, P = PIN_PATHS[e.type] || (PIN_PATHS[e.type] = new Path2D(I.d));
+    ctx.beginPath(); ctx.arc(x, y, 14, 0, 7);                               // the disc
+    ctx.fillStyle = "rgba(6,17,29,.82)"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
+    ctx.save(); ctx.translate(x - 9, y - 9); ctx.scale(0.75, 0.75);         // 24-unit icon → 18 px
+    if (I.fill) { ctx.fillStyle = "#fff"; ctx.fill(P); }
+    else { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(P); }
+    ctx.restore();
+    if (e.needs_details) { ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(x + 11, y - 11, 4, 0, 7); ctx.fill(); }   // "needs details" dot
   }
-  ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
 }
 
 /* Where "here" is: the test crosshair (test mode), else the GPS fix, else null. */
@@ -378,15 +385,21 @@ function togglePlay() {
 }
 
 function openLayerSheet() {
-  const ui = APP.ui, L = [["current", "🌊", "Current"], ["sal", "🧂", "Salinity"], ["temp", "🌡️", "Water temp"], ["depth", "📏", "Depth"]];
-  const T = [["arrows", "Flow arrows"], ["turnLine", "Turning line (current view)"], ["salmonMarks", "Salmon fishing landmarks"], ["navAids", "Navigation buoys & markers (coming)"]];
+  const ui = APP.ui, L = [["current", icon("current", 26), "Current"], ["sal", icon("salt", 26), "Salinity"], ["temp", icon("temp", 26), "Water temp"], ["depth", icon("depth", 26), "Depth"]];
+  const FM = [["arrows", "Arrows"], ["lines", "Moving lines"], ["off", "Off"]];      // flow display (flow.js)
+  const T = [["turnLine", "Turning line (current view)"], ["salmonMarks", "Salmon fishing landmarks"], ["navAids", "Navigation buoys & markers (coming)"]];
   const body = sheet(`<h3>Map type</h3><div class="mt">${L.map(([id, ic, n]) => `<button data-l="${id}" class="${ui.layer === id ? "on" : ""}"><b>${ic}</b>${n}</button>`).join("")}</div>
+    <h3>Flow</h3><div class="mt mt3">${FM.map(([id, n]) => `<button data-fm="${id}" class="${flowMode() === id ? "on" : ""}">${n}</button>`).join("")}</div>
     <h3>Show on map</h3>${T.map(([id, n]) => `<label class="tg">${n}<input type="checkbox" data-t="${id}" ${ui[id] ? "checked" : ""} ${id === "navAids" ? "disabled" : ""}></label>`).join("")}`);
   body.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
     ui.layer = b.dataset.l; saveUI();
     if (ui.layer === "sal" || ui.layer === "temp") ensureDepthData().then(drawMap);
     if (ui.layer === "depth") ensureDepthGrid().then(drawMap);
     closeSheet(); drawMap();
+  });
+  body.querySelectorAll("[data-fm]").forEach(b => b.onclick = () => {
+    ui.flowMode = b.dataset.fm; saveUI();
+    body.querySelectorAll("[data-fm]").forEach(x => x.classList.toggle("on", x === b)); drawMap();
   });
   body.querySelectorAll("[data-t]").forEach(c => c.onchange = () => { ui[c.dataset.t] = c.checked; saveUI(); drawMap(); });
 }

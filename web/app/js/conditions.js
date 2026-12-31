@@ -7,9 +7,11 @@ const PRIMARY_WIND = [["82SW1", "Cape D", "mouth"], ["3CLO3", "Clatsop Spit", "h
 // breaking bars count as hazardous regardless (see DECISIONS 2026-12-27).
 const SEA_BANDS = [5, 8, 10];                             // calm < 5 ft ≤ caution < 8 ≤ rough < 10 ≤ hazardous
 
+// header icon per section (icons.js), drawn in the bright teal before the title (Chris, 2026-12-31)
+const SEC_ICON = { wx: "weather", wind: "wind", bar: "sea", tide: "tide", water: "water", fish: "fishSolid", data: "data", plan: "plan" };
 function section(id, title, sub, basic, more) {
   const open = APP.ui.condAdvanced || OPEN.has(id);
-  return `<section class="csec" data-sec="${id}"><header class="ch"><span>${title}</span><small>${sub || ""}</small><span class="ar">${open ? "▴" : "▾"}</span></header>
+  return `<section class="csec" data-sec="${id}"><header class="ch"><span>${SEC_ICON[id] ? icon(SEC_ICON[id], 24, "var(--accent)") : ""}${title}</span><small>${sub || ""}</small><span class="ar">${open ? "▴" : "▾"}</span></header>
     ${basic}${open ? `<div class="more">${more}</div>` : ""}</section>`;
 }
 
@@ -35,8 +37,22 @@ function lineChart(series, opts = {}) {
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart">${out}</svg>`;
 }
 
+/* Sea-state gauge, style "W1" (Chris, 2026-12-31): the green/yellow/orange/red bands drawn as waves that get bigger
+   toward red, with a marker line at the reading. Band edges match the old bar exactly (35 / 57 / 71 % of 0–14 ft). */
+const WAVE_BANDS = [[0, .35, "#2e7d32", "#7fb685"], [.35, .57, "#f9a825", "#f0cf6a"], [.57, .71, "#ef6c00", "#f0a05e"], [.71, 1, "#c62828", "#de7a73"]];
+function waveTrack(frac) {
+  const W = 300, H = 26, light = APP.ui.theme === "light"; let s = "";
+  WAVE_BANDS.forEach(([a, b, dk, lt], i) => {
+    const x0 = a * W, x1 = b * W, amp = 3 + i * 4.5, len = 10 + i * 5;           // each band: taller, longer waves
+    let d = `M${x0} ${H}`;
+    for (let x = x0; x <= x1; x += 2) d += ` L${x} ${(H - 2 - amp * (0.5 + 0.5 * Math.sin((x - x0) / len * 2 * Math.PI - Math.PI / 2))).toFixed(1)}`;
+    s += `<path d="${d} L${x1} ${H} Z" fill="${light ? lt : dk}" opacity=".9"/>`;
+  });
+  const x = Math.max(0, Math.min(1, frac)) * W;
+  return `<svg class="wt" viewBox="0 0 ${W} ${H + 4}" preserveAspectRatio="none">${s}<rect x="${(x - 3).toFixed(1)}" y="0" width="6" height="${H + 4}" rx="3" class="wtm"/></svg>`;
+}
 function gauge(name, frac, val, hazard) {
-  return `<div class="gauge"><span class="gn">${name}</span><span class="gb"><i style="left:${Math.max(0, Math.min(1, frac)) * 100}%"></i></span><span class="gv${hazard ? " haz" : ""}">${val}</span></div>`;
+  return `<div class="gauge"><span class="gn">${name}</span><span class="gw">${waveTrack(frac)}</span><span class="gv${hazard ? " haz" : ""}">${val}</span></div>`;
 }
 const seaFrac = ft => ft / 14;                            // gauge scale 0–14 ft
 const stale = iso => iso && Date.now() - Date.parse(iso) > 6 * 3600e3 ? ` <span class="badge">${ago(iso)}</span>` : "";
@@ -45,7 +61,7 @@ const stale = iso => iso && Date.now() - Date.parse(iso) > 6 * 3600e3 ? ` <span 
 function weatherSec() {
   const now = APP.D.weather_now_kast?.latest, fc = APP.D.weather_forecast_nws, uv = APP.D.uv_epa, sd = sunDay(Date.now());
   const hrs = (fc?.hourly || []).filter(h => Date.parse(h.t) >= Date.now() - 3600e3).slice(1, 6);
-  const strip = `<div class="strip">${hrs.map(h => `<div>${fmtH(Date.parse(h.t))}<span class="ic">${wxEmoji(h.weather, h.sky_pct, isDaylight(Date.parse(h.t)))}</span><b>${Math.round(h.temp_f)}°</b><span class="rn">${h.rain_chance_pct >= 10 ? h.rain_chance_pct + "%" : ""}</span></div>`).join("")}</div>`;
+  const strip = `<div class="strip">${hrs.map(h => `<div>${fmtH(Date.parse(h.t))}<span class="ic">${wxIcon(h.weather, h.sky_pct, isDaylight(Date.parse(h.t)), 28)}</span><b>${Math.round(h.temp_f)}°</b><span class="rn">${h.rain_chance_pct >= 10 ? h.rain_chance_pct + "%" : ""}</span></div>`).join("")}</div>`;
   // 5 days from the NWS text periods: pair each day with its night.
   const days = []; for (const p of (fc?.periods || [])) {
     const key = pacDate(Date.parse(p.start)); let d = days.find(x => x.key === key);
@@ -53,7 +69,7 @@ function weatherSec() {
     if (p.is_day) { d.hi = p.temp_f; d.short = p.short; d.rain = p.rain_chance_pct; d.name = p.name; } else { d.lo = p.temp_f; d.short = d.short || p.short; d.rain = Math.max(d.rain || 0, p.rain_chance_pct || 0); d.name = d.name || p.name; }
   }
   const pres = APP.D.weather_now_kast?.pressure_series || [];
-  const more = `<div class="sub">Next 5 days</div>${days.slice(0, 5).map(d => `<div class="row"><span>${esc(d.name.replace("This Afternoon", "Today"))} ${wxEmoji(d.short, null, true)} ${esc(d.short)}</span><span>${d.hi ?? "–"}° / ${d.lo ?? "–"}°${d.rain ? " · " + d.rain + "%" : ""}</span></div>`).join("")}
+  const more = `<div class="sub">Next 5 days</div>${days.slice(0, 5).map(d => `<div class="row"><span>${esc(d.name.replace("This Afternoon", "Today"))} ${wxIcon(d.short, null, true, 18)} ${esc(d.short)}</span><span>${d.hi ?? "–"}° / ${d.lo ?? "–"}°${d.rain ? " · " + d.rain + "%" : ""}</span></div>`).join("")}
     <div><a class="btn" href="https://radar.weather.gov/station/klgx/standard" target="_blank" rel="noopener">🛰️ Radar</a><a class="btn" href="https://forecast.weather.gov/MapClick.php?lat=46.2006&lon=-123.9446" target="_blank" rel="noopener">📝 Full NWS forecast</a></div>
     ${now ? `<div class="sub">Barometer · ${now.pressure_inhg} inHg · ${esc(now.pressure_trend || "")}</div>${lineChart([{ pts: pres.map(p => [Date.parse(p.t), p.hpa]), c: "var(--accent)" }], { h: 50, minSpan: 4 })}
     <div class="row"><span>Change 3 h · 24 h</span><span>${now.pressure_change_3h_hpa != null ? signed(now.pressure_change_3h_hpa) : "–"} · ${now.pressure_change_24h_hpa != null ? signed(now.pressure_change_24h_hpa) : "–"} hPa</span></div>
@@ -97,9 +113,9 @@ function barSec() {
   const chop = riverChop(spotNow()?.lat ?? 46.215, spotNow()?.lon ?? -123.955, Date.now());
   const chopFrac = chop.level === "Low" ? 0.15 : chop.level === "Med" ? 0.5 : chop.level === "High" ? 0.85 : 0;
   const bandsNote = `<div class="src">green calm · yellow caution · orange rough · red hazardous (alert level)</div>`;
-  const basic = `${gauge(`Bar · Main Ch.${cg?.restricted ? " 🚧" : ""}`, main ? seaFrac(main.max_ft) : 0, main ? `${main.min_ft}–${main.max_ft} ft${anyBreak ? " · breaks" : ""}` : "–", main && (main.max_ft >= SEA_BANDS[2] || anyBreak))}
-    ${gauge("Ocean · buoy", b?.latest ? seaFrac(b.latest.wave_ft) : 0, b?.latest ? `${Math.round(b.latest.wave_ft)} ft ${Math.round(b.latest.dom_period_s || b.latest.avg_period_s || 0)} s` : "–", b?.latest?.wave_ft >= SEA_BANDS[2])}
-    ${gauge("River chop <em>est.</em>", chopFrac, chop.level ? chop.level.toUpperCase() : "–", chop.level === "High")}${bandsNote}`;
+  const basic = `${gauge(`${icon("barGate", 16)} Bar · Main Ch.${cg?.restricted ? ` <span title="Coast Guard restriction">${icon("restricted", 16, "var(--bad)")}</span>` : ""}`, main ? seaFrac(main.max_ft) : 0, main ? `${main.min_ft}–${main.max_ft} ft${anyBreak ? " · breaks" : ""}` : "–", main && (main.max_ft >= SEA_BANDS[2] || anyBreak))}
+    ${gauge(`${icon("swell", 16)} Ocean · buoy`, b?.latest ? seaFrac(b.latest.wave_ft) : 0, b?.latest ? `${Math.round(b.latest.wave_ft)} ft ${Math.round(b.latest.dom_period_s || b.latest.avg_period_s || 0)} s` : "–", b?.latest?.wave_ft >= SEA_BANDS[2])}
+    ${gauge(`${icon("chop", 16)} River chop <em>est.</em>`, chopFrac, chop.level ? chop.level.toUpperCase() : "–", chop.level === "High")}${bandsNote}`;
   const series = (b?.series || []).map(p => [Date.parse(p.t), p.wave_ft]), sp = b?.spectral;
   const more = `${cg ? `<div class="row"><b>Coast Guard</b><span class="${cg.restricted ? "warnc" : ""}">${esc(cg.status)}${cg.recreational ? " · " + esc(cg.recreational.toLowerCase()) : ""}</span></div>
       ${cg.areas.map(a => `<div class="row"><span>${esc(a.area)}</span><span>${a.min_ft}–${a.max_ft} ft${a.breaks ? " · breaks" : ""}</span></div>`).join("")}<div class="src">Reported ${ago(cg.t)}</div>` : ""}
@@ -174,7 +190,7 @@ function planGrid() {
     days.push({ day, name: i === 0 ? "Today" : fmtWd(Date.parse(day + "T20:00:00Z")),
       wind: hrs.length ? `${Math.round(Math.min(...hrs.map(h => h.speed_kt)))}–${Math.round(Math.max(...hrs.map(h => h.speed_kt)))}` : "?",
       seas: ebbs.length ? `${Math.min(...ebbs.map(e => e.seas_min_ft))}–${Math.max(...ebbs.map(e => e.seas_max_ft))}′` : "?",
-      wx: wx ? wxEmoji(wx.short, null, true) : "", temp: wx ? `${wx.temp_f}°` : "", range: range ? range.toFixed(1) + "′" : "?" });
+      wx: wx ? wxIcon(wx.short, null, true, 18) : "", temp: wx ? `${wx.temp_f}°` : "", range: range ? range.toFixed(1) + "′" : "?" });
   }
   const r = (lab, f) => `<span class="h">${lab}</span>${days.map(d => `<span>${f(d)}</span>`).join("")}`;
   return `<section class="csec"><header class="ch"><span>Next 5 days</span><small>daylight hours, Hammond</small></header>

@@ -129,7 +129,7 @@ async function logEntry(type, extra = {}) {
     result: type === "fish_on" ? "landed" : null, needs_details: type === "fish_on", notes: "", sent: false, dirty: false, created_ms: ms, ...extra };
   if (navigator.vibrate) navigator.vibrate(type === "fish_on" ? [60, 40, 60] : 40);
   APP.logs.push(e); saveLogs(); drawMap(); renderLogs();
-  const t = toast(`<span><b>${PIN_ICON[type]} ${TYPE_NAME[type]}${e.test ? " (test)" : ""} logged</b> · ${fmtT(ms)}${pos ? "" : "<br><span class='small'>no GPS fix yet: location added when found</span>"}</span><button class="undo">UNDO</button>`, UNDO_MS);
+  const t = toast(`<span><b>${icon(type, 16)} ${TYPE_NAME[type]}${e.test ? " (test)" : ""} logged</b> · ${fmtT(ms)}${pos ? "" : "<br><span class='small'>no GPS fix yet: location added when found</span>"}</span><button class="undo">UNDO</button>`, UNDO_MS);
   t.querySelector(".undo").onclick = () => { APP.logs = APP.logs.filter(x => x.id !== e.id); saveLogs(); drawMap(); renderLogs(); t.classList.remove("show"); };
   e.snapshot = await buildSnapshot(e.lat, e.lon, ms);                       // fill in conditions (may wait for data)
   if (e.test) e.snapshot.test = true;                                       // so predictions can leave test entries out
@@ -159,9 +159,9 @@ function initFishButton() {
 }
 function openFishMenu() {
   if (navigator.vibrate) navigator.vibrate(30);
-  const items = [["fish_on", "🐟", "Fish on (me)", "same as a single tap"], ["fish_near", "🎣", "Fish on near me", "another boat hooked up"],
-    ["bite_on", "🔥", "The bite is on", "lots of fish being caught here"], ["waypoint", "📍", "Add waypoint", "with a note"]];
-  const body = sheet(`<h3>Log here</h3>${items.map(([t, i, n, s]) => `<button class="mi" data-t="${t}"><span class="i">${i}</span><span>${n}<small>${s}</small></span></button>`).join("")}`);
+  const items = [["fish_on", "Fish on (me)", "same as a single tap"], ["fish_near", "Fish on near me", "another boat hooked up"],
+    ["bite_on", "The bite is on", "lots of fish being caught here"], ["waypoint", "Add waypoint", "with a note"]];
+  const body = sheet(`<h3>Log here</h3>${items.map(([t, n, s]) => `<button class="mi" data-t="${t}"><span class="i">${icon(t, 26)}</span><span>${n}<small>${s}</small></span></button>`).join("")}`);
   body.querySelectorAll(".mi").forEach(x => x.onclick = async () => {
     closeSheet();
     const e = await logEntry(x.dataset.t);
@@ -179,12 +179,13 @@ function summary(e) {
   return bits.join(" · ");
 }
 function title(e) {
-  if (e.test && !e.species) return `🧪 ${PIN_ICON[e.type]} ${TYPE_NAME[e.type]} (test)`;
-  if (e.type === "fish_on" && e.species) return `🐟 ${e.species}${e.result === "lost" ? " (lost)" : ""}${e.kept ? " · " + e.kept.toLowerCase() : ""}${e.origin ? " · " + e.origin.toLowerCase() : ""}`;
-  return `${PIN_ICON[e.type]} ${TYPE_NAME[e.type]}`;
+  // plain text (it goes through esc()); the symbol is shown next to it where there's room
+  if (e.test && !e.species) return `TEST · ${TYPE_NAME[e.type]}`;
+  if (e.type === "fish_on" && e.species) return `${e.species}${e.result === "lost" ? " (lost)" : ""}${e.kept ? " · " + e.kept.toLowerCase() : ""}${e.origin ? " · " + e.origin.toLowerCase() : ""}`;
+  return TYPE_NAME[e.type];
 }
 function openPinCard(e) {
-  const body = sheet(`<h3>${esc(title(e))} · ${fmtT(e.event_ms)}</h3><div class="small">${esc(summary(e))}</div>
+  const body = sheet(`<h3>${icon(e.type, 20)} ${esc(title(e))} · ${fmtT(e.event_ms)}</h3><div class="small">${esc(summary(e))}</div>
     ${e.notes ? `<p>${esc(e.notes)}</p>` : ""}${e.needs_details ? `<span class="badge">needs details</span>` : ""}
     <button class="btn wide primary" id="opene">Add details ›</button>`);
   body.querySelector("#opene").onclick = () => openEntry(e);
@@ -202,7 +203,7 @@ function openEntry(e) {
     trollGuess = dot > 0.5 ? "Downriver" : dot < -0.5 ? "Upriver" : "Across";
   }
   const isFish = e.type === "fish_on" || e.type === "fish_near";
-  const body = sheet(`<h3>${PIN_ICON[e.type]} ${TYPE_NAME[e.type]} · ${fmtDay(e.event_ms)}, <span id="etime">${fmtT(e.event_ms)}</span></h3>
+  const body = sheet(`<h3>${icon(e.type, 20)} ${TYPE_NAME[e.type]} · ${fmtDay(e.event_ms)}, <span id="etime">${fmtT(e.event_ms)}</span></h3>
     ${isFish ? `<div class="lbl">Result</div>${chips("result", ["Landed", "Lost"], cap(e.result))}
     <div class="lbl">Species</div>${chips("species", ["Chinook", "Coho", "Steelhead", "Other"], e.species)}
     <div class="lbl">Kept · origin</div>${chips("kept", ["Kept", "Released"], e.kept)}${chips("origin", ["Hatchery", "Wild"], e.origin)}
@@ -261,7 +262,7 @@ function renderLogs() {
   const list = APP.logs.filter(e => !e.deleted).slice().sort((a, b) => b.event_ms - a.event_ms);
   const cfg = sheetCfg(), unsent = APP.logs.filter(e => !e.sent || e.dirty).length;
   el.innerHTML = `<div class="small mut" style="margin:0 2px 8px">${cfg ? (unsent ? `${unsent} waiting to send to your sheet` : "All saved to your Google Sheet ✓") : "⚠️ Sheet not connected: ☰ menu → Settings"}</div>` +
-    (list.length ? list.map(e => `<button class="logrow" data-id="${e.id}"><span><b>${esc(title(e))}</b>${e.needs_details ? `<span class="badge">needs details</span>` : ""}<br><span class="small mut">${esc(summary(e) || e.notes || "")}</span></span><span class="small mut">${fmtWd(e.event_ms)} ${fmtT(e.event_ms)}</span></button>`).join("")
+    (list.length ? list.map(e => `<button class="logrow" data-id="${e.id}"><span><b>${icon(e.type, 16)} ${esc(title(e))}</b>${e.needs_details ? `<span class="badge">needs details</span>` : ""}<br><span class="small mut">${esc(summary(e) || e.notes || "")}</span></span><span class="small mut">${fmtWd(e.event_ms)} ${fmtT(e.event_ms)}</span></button>`).join("")
       : `<p class="mut">No entries yet. Tap FISH ON on the map when a fish is on.</p>`);
   el.querySelectorAll(".logrow").forEach(r => r.onclick = () => openEntry(APP.logs.find(x => x.id === r.dataset.id)));
 }

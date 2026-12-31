@@ -295,3 +295,15 @@ Future sessions: don't reverse one of these without a reason, and log it if you 
 - **Caveats:** four seasons of daily (not hourly) data, and several ideas were tried before this one worked.
   August 2027 is the real test: compare the estimate with ODFW's reports, and drop the factor if it doesn't help.
 - **Hand-built file, not a pipeline source** (`web/fish/outlook.json`): these inputs change a few times a year.
+
+## 2026-12-31: Less cartoony icons, wave gauges, moving lines, green bridge
+Chris wanted fewer cartoon emoji and more symbols so screens read without the headings. All picked from mockups first.
+- **Icons:** one set of white/teal line icons (icons.js). Conditions headers get a 24 px bright-teal icon before the
+  title (Chris preferred that over a separate wind symbol). Gauge rows get small icons; the bar-restricted 🚧 became
+  a red circle-slash. Hourly weather and 5-day list use line weather icons. Map-type menu uses line icons.
+- **Log pins:** style "B": white symbol in a small dark disc with a white ring (fish on = solid fish, near me = outline
+  fish + signal arcs, bite on = three fish, waypoint = pin). Titles are plain text now (test entries say "TEST ·").
+- **Sea gauges:** style "W1": the same band colours/edges drawn as waves that grow toward red, marker line at the reading.
+- **Bridge:** "B" deep antique green; deck drawn as a thin band with two 1 px railing edges; finer truss panels.
+- **Moving lines:** new Flow choice (Arrows / Moving lines / Off) in the map-type menu, style "A" (many fine lines).
+  Arrows stay the default. Not drawn on the depth view.
