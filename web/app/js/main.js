@@ -128,6 +128,18 @@ async function start() {
   setInterval(refresh, 5 * 60e3);                                        // the pipeline updates every 15 min
   window.addEventListener("online", syncLogs);
   syncLogs();
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Offline support + updates. updateViaCache "none" = always fetch sw.js fresh to see if there's a new version;
+  // check again whenever the app comes back to the front; when a new version takes over, reload once to show it.
+  if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }   // new version installed: show it
+    });
+  }
 }
 start();

@@ -5,7 +5,7 @@
    logs.js, main.js. Everything shares the global `APP` object defined here. */
 
 const APP = {
-  version: "app-1.2",                  // saved with every log entry so later analysis knows which app made it
+  version: "app-1.3",                  // saved with every log entry so later analysis knows which app made it
   D: {},                               // loaded data, by source id (D.currents_sscofs etc.); `.data` part only
   env: {},                             // full envelopes (status, generated_at) for age labels
   depthData: null,                     // currents_depth_sscofs (big, loaded only when needed)

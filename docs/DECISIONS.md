@@ -307,3 +307,11 @@ Chris wanted fewer cartoon emoji and more symbols so screens read without the he
 - **Bridge:** "B" deep antique green; deck drawn as a thin band with two 1 px railing edges; finer truss panels.
 - **Moving lines:** new Flow choice (Arrows / Moving lines / Off) in the map-type menu, style "A" (many fine lines).
   Arrows stay the default. Not drawn on the depth view.
+
+## 2026-12-31: Updates now reach the phone reliably
+Chris's installed app kept showing the old version after a release. The service worker fetched files through the
+phone's normal web cache (GitHub Pages allows 10 min, and Android can keep the old page alive). Now: every file is
+re-checked with the server (`cache: "no-cache"`; unchanged files get a tiny "same" reply), sw.js itself is never
+cached (`updateViaCache: "none"`), the app checks for a new version each time it comes to the front, old caches are
+deleted, and the page reloads itself once when a new version takes over. The ☰ menu shows the version (app-1.3).
+Rule: bump `CACHE` in sw.js and `APP.version` with each release.
